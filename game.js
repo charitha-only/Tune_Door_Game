@@ -609,6 +609,10 @@ function bindTouch(id, prop) {
   elm.addEventListener('touchcancel', off, { passive: false });
   elm.addEventListener('mousedown', on); elm.addEventListener('mouseup', off); elm.addEventListener('mouseleave', off);
 }
+/* Touch fallback (v1.6.0): some mobile browsers don't match
+   (pointer:coarse) reliably — if the device has touch at all, force the
+   touch controls on via a class (CSS: html.has-touch #touch). */
+if (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) document.documentElement.classList.add('has-touch');
 bindTouch('tLeft', 'left'); bindTouch('tRight', 'right'); bindTouch('tJump', 'jump');
 
 /* ---------- buttons / menu ---------- */
@@ -630,9 +634,10 @@ $('pauseBtn').addEventListener('click', () => { if (playing) setPaused(!paused);
 $('restartBtn').addEventListener('click', () => { if (playing && !paused) loadLevel(levelIdx); });
 $('soundBtn').addEventListener('click', e => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊' : '🔇'; saveGame(); });
 $('fsBtn').addEventListener('click', () => {
-  const st = $('stage');
+  /* Fullscreen the WHOLE page (v1.6.0 fix): #stage alone left the HUD
+     buttons and touch controls outside, so they vanished in fullscreen. */
   if (document.fullscreenElement) document.exitFullscreen();
-  else if (st.requestFullscreen) st.requestFullscreen().catch(() => {});
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
 });
 $('mapBtn').addEventListener('click', () => { if (playing && !paused) setPaused(true); openMap(playing ? 'pause' : 'menu'); });
 $('menuMapBtn').addEventListener('click', () => { sfx.click(); openMap('menu'); });

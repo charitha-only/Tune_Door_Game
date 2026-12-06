@@ -29,6 +29,16 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
   centering). "Default" keeps each sprite's own built-in hat. The menu and
   Hats Store cards still preview the front-view characters from v1.5.0 —
   unchanged.
+- 📱 **Mobile fixes (user-reported from a phone screenshot)** —
+  (1) In **landscape** the on-screen buttons could fall below the fold and
+  look gone: touch controls now also trigger on `(any-pointer:coarse)` and
+  via a JS touch-detection fallback class, and a landscape/short-screen
+  layout (≤520 px tall) shrinks the HUD, hides the footer and re-budgets
+  the stage height so HUD + stage + touch buttons all fit in 100dvh.
+  (2) In **fullscreen** the HUD options vanished because only the stage
+  went fullscreen: fullscreen now covers the whole page and a flex layout
+  keeps the HUD on top, the stage in the middle and the touch controls at
+  the bottom — all visible and usable at the same time.
 - 🎮 **Skins only, as always** — hitbox (28×38), physics, levels, unlock
   rules and the save format are untouched; v1.5.x saves load as before.
 - 🏷️ Version bumped everywhere (GAME_VERSION, VERSION, badges) and the
