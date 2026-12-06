@@ -10,6 +10,21 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.2.0 — 2026-12-06
+**Domain change: tune.malsanka.com → games.malsanka.com**
+
+- 🌐 The game's home is now **games.malsanka.com** (user's choice — a
+  "games" subdomain can host more games later, not just this one).
+  - `games.malsanka.com` attached to the `tune-door-game` Worker in
+    Cloudflare (custom domain, enabled, SSL cert issued).
+  - The old `tune.malsanka.com` Worker domain was removed.
+  - Updated everywhere in the code: page footer, meta description,
+    `CNAME` file, README.
+- No gameplay changes. (Repo and Worker names stay `Tune_Door_Game` /
+  `tune-door-game` — those are internal names, not the public address.)
+- Note: both domains go live only when the malsanka.com zone finishes
+  activating (nameserver change made by the user on 2026-12-06).
+
 ## v1.1.0 — 2026-12-06
 **Bug fix + versioning system**
 

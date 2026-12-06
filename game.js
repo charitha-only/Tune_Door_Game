@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VERSION = '1.1.0';
+const GAME_VERSION = '1.2.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
