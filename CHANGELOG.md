@@ -10,6 +10,31 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.3.0 — 2026-12-06
+**Responsive + save/resume + play/pause + level map (user requests)**
+
+- 📱 **Fully responsive** — one build for Android phones, iPhones, iPads,
+  MacBooks and PCs:
+  - Canvas scales to any screen (16:9 stage also caps by viewport height so
+    nothing is pushed off-screen), fluid HUD/buttons with `clamp()` sizing.
+  - High-DPI/Retina sharpening (canvas backing store scales with
+    devicePixelRatio, up to 2×).
+  - Touch controls on all coarse-pointer devices, safe-area insets for
+    notched phones, small-phone layout (compact HUD, smaller map nodes),
+    tablet layout, fullscreen button (⛶) in the HUD.
+- 💾 **Browser save / resume** — progress auto-saves to `localStorage`
+  (current level, unlocked levels, deaths, sound setting) on every level
+  change, death, pause, tab-hide and page close. Close the game mid-mission
+  and reopen it: the menu shows **CONTINUE — LEVEL n**. Auto-pauses when the
+  tab/app is hidden.
+- ⏯️ **Play / Pause** — pause button in the HUD (and P / Esc keys) opens a
+  pause screen: Resume, Restart Level, Level Map, Main Menu.
+- 🗺️ **Level map** — a winding-path mission map (like the reference
+  screenshots) with numbered nodes: green = completed, orange pulsing =
+  current, 🔒 = locked. Any unlocked mission can be replayed straight from
+  the map. Reachable from the menu, the HUD (🗺️) and the pause screen.
+- No level or physics changes.
+
 ## v1.2.1 — 2026-12-06
 **Version must be visible in the game itself (user request)**
 
