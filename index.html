@@ -6,15 +6,15 @@
 <title>Tune Door Game — The Door Is Lying</title>
 <meta name="description" content="Tune Door Game: a rage troll platformer for the browser. Reach the door... if the door lets you. Play free at games.malsanka.com">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23f5a623'/><rect x='34' y='18' width='32' height='64' rx='4' fill='%232b1200'/><circle cx='60' cy='52' r='4' fill='%23ffd23f'/></svg>">
-<link rel="preload" href="style.css?v=1.6.0" as="style">
-<link rel="preload" href="game.js?v=1.6.0" as="script">
-<link rel="stylesheet" href="style.css?v=1.6.0">
+<link rel="preload" href="style.css?v=1.7.0" as="style">
+<link rel="preload" href="game.js?v=1.7.0" as="script">
+<link rel="stylesheet" href="style.css?v=1.7.0">
 </head>
 <body>
   <div id="wrap">
     <header id="hud">
       <div class="hud-left">🚪 <span id="levelLabel">Level 1</span></div>
-      <div class="hud-mid">TUNE DOOR GAME &nbsp;<span id="versionBadge" class="vbadge">v1.6.0</span></div>
+      <div class="hud-mid">TUNE DOOR GAME &nbsp;<span id="versionBadge" class="vbadge">v1.7.0</span></div>
       <div class="hud-right">💀 <span id="deathLabel">0</span>
         <button id="pauseBtn" title="Pause / resume (P)">⏸</button>
         <button id="mapBtn" title="Level map">🗺️</button>
@@ -28,12 +28,13 @@
       <svg id="game" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Tune Door Game stage">
         <defs>
           <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#ffd23f"/>
-            <stop offset="1" stop-color="#f78d33"/>
+            <stop id="skyStop1" offset="0" stop-color="#ffd23f"/>
+            <stop id="skyStop2" offset="1" stop-color="#f78d33"/>
           </linearGradient>
         </defs>
         <rect x="0" y="0" width="960" height="540" fill="url(#skyGrad)"/>
         <path id="hills" fill="rgba(180,60,20,.35)" d=""/>
+        <g id="gBg"></g>
         <g id="gWorld"></g>
         <g id="gDoor"></g>
         <g id="gKey"></g>
@@ -50,8 +51,8 @@
         <button id="menuStoreBtn" class="big-btn dark">🎩 &nbsp;HATS STORE</button>
         <div class="char-select"><p class="char-title">CHOOSE YOUR CHARACTER</p><div id="charCards" class="char-cards"></div></div>
         <p class="controls">⬅️ ➡️ / A D — move &nbsp;•&nbsp; ⬆️ / W / SPACE — jump &nbsp;•&nbsp; P — pause &nbsp;•&nbsp; R — restart</p>
-        <p class="levels-note">10 troll levels • Progress auto-saves in your browser</p>
-        <p class="version-note">Version <span id="versionMenu">v1.6.0</span></p>
+        <p class="levels-note">13 troll levels • Progress auto-saves in your browser</p>
+        <p class="version-note">Version <span id="versionMenu">v1.7.0</span></p>
       </div>
 
       <div id="pauseScreen" class="overlay hidden">
@@ -100,8 +101,8 @@
       </div>
     </div>
 
-    <footer id="foot">Made for <strong>games.malsanka.com</strong> • An original troll platformer inspired by the rage-door genre • Keyboard + touch supported • <strong id="versionLabel">v1.6.0</strong></footer>
+    <footer id="foot">Made for <strong>games.malsanka.com</strong> • An original troll platformer inspired by the rage-door genre • Keyboard + touch supported • <strong id="versionLabel">v1.7.0</strong></footer>
   </div>
-<script src="game.js?v=1.6.0" defer></script>
+<script src="game.js?v=1.7.0" defer></script>
 </body>
 </html>

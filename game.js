@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VERSION = '1.6.0';
+const GAME_VERSION = '1.7.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
@@ -11,6 +11,10 @@ const GAME_VERSION = '1.6.0';
    v1.6.0: in-game player uses the approved side-view Movement V2
    sprites (idle / 4-frame run cycle / jump / fall). Menu and store
    cards still show the front-view characters. Skins only, again.
+   v1.7.0: CHAPTER 2 opens — Missions 11–13 and a new trap: spike
+   blocks (Dirt / Metal / Wood / Stone, the user's V1 designs) that
+   pop spikes out of their top holes if you stand on them too long.
+   The game is organized in chapters of 10 missions each.
    ============================================================ */
 const $ = id => document.getElementById(id);
 const levelLabel = $('levelLabel'), deathLabel = $('deathLabel');
@@ -106,7 +110,32 @@ const LEVELS = [
     s: [[330, 490], [620, 490]],
     hs: [{ x: 90, y: 490, w: 50, tx: 70 }, { x: 760, y: 490, w: 50, tx: 720 }],
     cr: [], mv: [{ x: 60, y: 300, w: 100, h: 18, axis: 'y', range: 90, speed: 2 }],
-    fs: [{ x: 250, y: 40, tx: 210 }, { x: 830, y: 40, tx: 800 }] }
+    fs: [{ x: 250, y: 40, tx: 210 }, { x: 830, y: 40, tx: 800 }] },
+  /* ---------- CHAPTER 2 (Missions 11–20; 11–13 built in v1.7.0) ----------
+     New trap: spike blocks (`tr`) — floor blocks with holes on top.
+     Stand on one ~0.35 s and it warns (spike tips peek), then the
+     spikes POP out for ~0.85 s. Keep moving. `p` entries may carry a
+     5th element: a block style ('dirt'|'metal'|'wood'|'stone') for
+     SAFE look-alike blocks — same design, but NO holes and no spikes. */
+  { name: 'Watch Your Step',
+    spawn: [50, 440], door: [870, 424],
+    p: [[0, 490, 240, 50], [330, 490, 30, 50], [470, 490, 30, 50], [620, 490, 340, 50], [395, 375, 110, 20]],
+    s: [], hs: [], cr: [], mv: [], fs: [],
+    tr: [{ x: 240, y: 490, w: 90, mat: 'dirt' }, { x: 360, y: 490, w: 110, mat: 'dirt' }, { x: 500, y: 490, w: 120, mat: 'dirt' }] },
+  { name: 'Iron Floor',
+    spawn: [50, 440], door: [880, 424], key: [615, 345],
+    p: [[0, 490, 200, 50], [325, 490, 15, 50, 'metal'], [465, 490, 15, 50, 'metal'], [605, 490, 15, 50, 'metal'], [745, 490, 15, 50, 'metal'],
+        [760, 490, 200, 50], [330, 380, 120, 20], [570, 380, 120, 20]],
+    s: [], hs: [], cr: [], mv: [],
+    fs: [{ x: 480, y: 60, tx: 440 }],
+    tr: [{ x: 200, y: 490, w: 125, mat: 'metal' }, { x: 340, y: 490, w: 125, mat: 'metal' }, { x: 480, y: 490, w: 125, mat: 'metal' }, { x: 620, y: 490, w: 125, mat: 'metal' }] },
+  { name: 'The Spiked Crown',
+    spawn: [50, 440], door: [880, 424], key: [425, 338],
+    p: [[0, 490, 180, 50], [300, 490, 120, 50, 'wood'], [540, 490, 120, 50, 'stone'], [780, 490, 180, 50], [380, 375, 120, 20]],
+    s: [], hs: [{ x: 800, y: 490, w: 50, tx: 765 }], cr: [],
+    mv: [{ x: 665, y: 395, w: 110, h: 18, axis: 'x', range: 100, speed: 1.8 }],
+    fs: [],
+    tr: [{ x: 180, y: 490, w: 120, mat: 'wood' }, { x: 420, y: 490, w: 120, mat: 'stone' }, { x: 660, y: 490, w: 120, mat: 'wood' }] }
 ];
 
 /* ---------- characters & hats (v1.5.0) ----------
@@ -118,9 +147,10 @@ const CHARACTERS = [
   { name: 'Shorty', w: 18, totalH: 22, defHatH: 6, bodyH: 16, defHat: [[6,0,6],[4,1,10],[2,2,14],[1,3,16],[0,4,18],[3,5,12]], body: [[5,0,8],[5,1,8],[5,2,8],[1,3,16],[1,4,16],[1,5,16],[1,6,16],[1,7,16],[5,8,2],[13,8,2],[5,9,2],[13,9,2],[5,10,2],[13,10,2],[4,11,4],[13,11,2],[3,12,4],[13,12,2],[2,13,4],[13,13,4],[2,14,4],[1,15,6]] },
   { name: 'Tall', w: 18, totalH: 24, defHatH: 2, bodyH: 22, defHat: [[0,0,18],[0,1,18]], body: [[6,0,6],[6,1,6],[6,2,6],[4,3,10],[4,4,10],[4,5,10],[4,6,10],[4,7,10],[4,8,10],[5,9,2],[11,9,2],[5,10,2],[11,10,2],[5,11,2],[11,11,2],[5,12,2],[11,12,2],[5,13,2],[11,13,2],[5,14,2],[11,14,2],[5,15,2],[11,15,2],[5,16,2],[11,16,2],[5,17,2],[11,17,2],[5,18,2],[11,18,2],[5,19,2],[11,19,2],[4,20,3],[11,20,3],[3,21,4],[11,21,4]] }
 ];
-/* Hat N (1-10) unlocks when mission N is completed; Hat 11 when all 10
-   missions are completed; Hat 12 when the game is completed with under
-   30 total deaths (best completion). Hat 5 = the user's reward hat. */
+/* Hat N (1-10) unlocks when mission N is completed; Hat 11 when all
+   missions are completed (13 since v1.7.0 / Chapter 2); Hat 12 when the
+   game is completed with under 30 total deaths (best completion).
+   Hat 5 = the user's reward hat. */
 const HATS = [
   { name: 'Flat Cap', w: 22, h: 5, rects: [[7,0,8],[5,1,12],[4,2,14],[2,3,18],[0,4,22]] },
   { name: 'Beanie', w: 22, h: 6, rects: [[9,0,4],[6,1,10],[5,2,12],[4,3,14],[3,4,16],[2,5,18]] },
@@ -171,9 +201,9 @@ const RUN_BOB = [0, -1.6, -0.6, -1.6]; /* visual-only px bob per run frame */
 /* ---------- save / resume (localStorage) ---------- */
 const SAVE_KEY = 'tuneDoorGameSaveV1';
 let levelIdx = 0, deaths = 0, unlocked = 0, completedGame = false;
-let selChar = 0, equippedHat = 0, bestWinDeaths = null;
+let selChar = 0, equippedHat = 0, bestWinDeaths = null, beatGameOnce = false;
 function saveGame() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: GAME_VERSION, level: levelIdx, deaths, unlocked, completedGame, soundOn, char: selChar, hat: equippedHat, bestWinDeaths })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: GAME_VERSION, level: levelIdx, deaths, unlocked, completedGame, soundOn, char: selChar, hat: equippedHat, bestWinDeaths, beatGameOnce })); } catch (e) {}
 }
 function loadSave() {
   try {
@@ -181,7 +211,18 @@ function loadSave() {
     if (s) { levelIdx = s.level || 0; deaths = s.deaths || 0; unlocked = s.unlocked || 0; completedGame = !!s.completedGame; soundOn = s.soundOn !== false;
       selChar = (s.char === 1) ? 1 : 0;
       equippedHat = (Number.isInteger(s.hat) && s.hat >= 0 && s.hat <= HATS.length) ? s.hat : 0;
-      bestWinDeaths = (typeof s.bestWinDeaths === 'number') ? s.bestWinDeaths : null; }
+      bestWinDeaths = (typeof s.bestWinDeaths === 'number') ? s.bestWinDeaths : null;
+      /* Anyone who ever finished the game (any version) keeps Hat 11/12 —
+         hats are never revoked. */
+      beatGameOnce = !!s.beatGameOnce || !!s.completedGame;
+      /* v1.7.0 migration: the game grew from 10 to 13 missions. A save that
+         had "completed" the old 10-mission game re-opens as in-progress at
+         the first Chapter 2 mission, keeping deaths, hats and best finish. */
+      if (completedGame && unlocked < LEVELS.length - 1) {
+        completedGame = false;
+        levelIdx = Math.max(levelIdx, unlocked + 1);
+        unlocked = Math.max(unlocked, Math.min(levelIdx, LEVELS.length - 1));
+      } }
   } catch (e) {}
 }
 window.addEventListener('beforeunload', saveGame);
@@ -194,13 +235,92 @@ const keys = {};
 let hasKey = false, doorX = 0, doorShiftsLeft = 0, particles = [];
 
 /* ---------- SVG scene building ---------- */
-const gWorld = $('gWorld'), gDoor = $('gDoor'), gKey = $('gKey'), gPlayer = $('gPlayer'), gParticles = $('gParticles');
+const gWorld = $('gWorld'), gDoor = $('gDoor'), gKey = $('gKey'), gPlayer = $('gPlayer'), gParticles = $('gParticles'), gBg = $('gBg');
 function spikePoints(x, y, count) {
   let pts = '';
   for (let i = 0; i < count; i++) pts += (x + i * 20) + ',' + y + ' ' + (x + i * 20 + 10) + ',' + (y - 24) + ' ' + (x + i * 20 + 20) + ',' + y + ' ';
   return pts.trim();
 }
 let doorBody = null, doorLock = null, doorStar = null, playerG = null, eyesG = null, keyG = null;
+
+/* ---------- chapter themes (v1.7.0) ----------
+/* Chapter 1 (Missions 1–10): the original day look. Chapter 2 (11+):
+   underground cave — indigo→plum sky, stalactites, cave pillars,
+   glowing purple crystals, darker plum-brown platforms (same orange
+   top edge). Only the backdrop + platform colours change; geometry,
+   physics, the player, key, door, spikes and trap blocks do not. */
+let currentTheme = 'day', platBody = '#a63d14', platTop = '#c6531d';
+function applyTheme(chap) {
+  const cave = chap >= 2;
+  currentTheme = cave ? 'cave' : 'day';
+  $('skyStop1').setAttribute('stop-color', cave ? '#180b30' : '#ffd23f');
+  $('skyStop2').setAttribute('stop-color', cave ? '#54264a' : '#f78d33');
+  $('hills').setAttribute('display', cave ? 'none' : '');
+  platBody = cave ? '#3d2130' : '#a63d14';
+  platTop = cave ? '#e8722a' : '#c6531d';
+  gBg.innerHTML = '';
+  if (!cave) return;
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let x = -12; x < W + 20; x += 34 + rnd() * 30) {
+    const wdt = 14 + rnd() * 16, len = 40 + rnd() * 85;
+    el('polygon', { points: x + ',0 ' + (x + wdt) + ',0 ' + (x + wdt / 2) + ',' + len, fill: '#0d0518' }, gBg);
+  }
+  [70, 300, 545, 790].forEach(px => {
+    el('rect', { x: px, y: 60, width: 74, height: 430, fill: 'rgba(13,5,24,.5)' }, gBg);
+    el('circle', { cx: px + 37, cy: 62, r: 44, fill: 'rgba(13,5,24,.5)' }, gBg);
+  });
+  [[120, 1], [205, 0.75], [455, 0.9], [700, 1], [838, 0.75], [905, 0.9]].forEach(([cx, s]) => {
+    el('circle', { cx, cy: 482, r: 17 * s, fill: '#7b2ff7', opacity: 0.16 }, gBg);
+    el('polygon', { points: (cx - 8 * s) + ',490 ' + cx + ',' + (490 - 19 * s) + ' ' + (cx + 8 * s) + ',490', fill: '#9d5cff' }, gBg);
+    el('polygon', { points: (cx - 3.5 * s) + ',490 ' + cx + ',' + (490 - 12 * s) + ' ' + (cx + 3.5 * s) + ',490', fill: '#e2c6ff' }, gBg);
+  });
+}
+
+/* ---------- spike-block designs (v1.7.0, user's V1 set) ----------
+/* Colours sampled from the approved assets in
+   ~/workspace/character-design/spike-blocks/. The same drawer renders
+   trap blocks (with holes + a spike layer) and SAFE look-alike blocks
+   (holes = false — the subtle tell). */
+const BLOCK_MATS = {
+  dirt:  { body: '#924a20', top: '#f79632', line: '#783716', detail: '#6e3214', hole: '#28140a' },
+  metal: { body: '#6e7682', top: '#96a0af', line: '#505864', detail: '#3c424e', hole: '#1e2026', panel: '#58606e' },
+  wood:  { body: '#b27c3e', top: '#cd9b55', line: '#8c5c28', detail: '#5a3c19', hole: '#503214' },
+  stone: { body: '#808087', top: '#a5a5ac', line: '#5f5f66', detail: '#5f5f66', hole: '#2d2d32' }
+};
+const SPIKE_H = 26;
+function spikeXs(x, w) { const xs = []; for (let cx = x + 22; cx < x + w - 10; cx += 45) xs.push(cx); return xs; }
+function drawBlockDesign(parent, x, y, w, h, mat, holes, seed) {
+  const m = BLOCK_MATS[mat] || BLOCK_MATS.dirt;
+  const g = el('g', {}, parent);
+  el('rect', { x, y, width: w, height: h, fill: m.body }, g);
+  const topH = Math.max(5, Math.round(h * 0.22));
+  el('rect', { x, y, width: w, height: topH, fill: m.top }, g);
+  let s = (seed * 131 + 17) % 997;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  if (mat === 'dirt') {
+    el('rect', { x, y: y + topH, width: w, height: 3, fill: m.line }, g);
+    for (let i = 0; i < 5; i++) el('rect', { x: x + 6 + rnd() * (w - 16), y: y + topH + 5 + rnd() * (h - topH - 10), width: 7, height: 3, fill: m.detail }, g);
+  } else if (mat === 'metal') {
+    el('rect', { x, y: y + h - 5, width: w, height: 5, fill: m.line }, g);
+    if (w >= 60) el('rect', { x: x + w / 2 - 2, y: y + topH + 4, width: 4, height: h - topH - 12, fill: m.panel }, g);
+    [[x + 6, y + topH + 5], [x + w - 11, y + topH + 5], [x + 6, y + h - 13], [x + w - 11, y + h - 13]].forEach(([rx, ry]) => el('rect', { x: rx, y: ry, width: 5, height: 5, fill: m.detail }, g));
+  } else if (mat === 'wood') {
+    [h / 3, 2 * h / 3].forEach(off => el('rect', { x, y: y + off, width: w, height: 3, fill: m.line }, g));
+    [[x + 7, y + topH + 4], [x + w - 10, y + topH + 4], [x + 7, y + h - 9], [x + w - 10, y + h - 9]].forEach(([nx, ny]) => el('rect', { x: nx, y: ny, width: 3, height: 3, fill: m.detail }, g));
+  } else if (mat === 'stone') {
+    el('rect', { x, y: y + h * 0.55, width: w, height: 3, fill: m.line }, g);
+    el('rect', { x: x + w / 3, y: y + topH, width: 3, height: h * 0.55 - topH, fill: m.line }, g);
+    el('rect', { x: x + 2 * w / 3, y: y + h * 0.55 + 3, width: 3, height: h - h * 0.55 - 3, fill: m.line }, g);
+  }
+  if (holes) spikeXs(x, w).forEach(cx => el('rect', { x: cx - 5, y: y + 1, width: 10, height: 3, fill: m.hole }, g));
+  return g;
+}
+function spikePolys(parent, cx) {
+  const pts = half => half.map(([dx, dy]) => (cx + dx) + ',' + dy).join(' ');
+  el('polygon', { points: pts([[-7, 0], [-5, -6], [-4, -12], [-2, -19], [0, -SPIKE_H], [0, 0]]), fill: '#f8f8f4' }, parent);
+  el('polygon', { points: pts([[7, 0], [5, -6], [4, -12], [2, -19], [0, -SPIKE_H], [0, 0]]), fill: '#bebeb9' }, parent);
+}
 function drawRuns(parent, rects, unit, x0, y0) {
   rects.forEach(r => el('rect', { x: x0 + r[0] * unit, y: y0 + r[1] * unit, width: r[2] * unit, height: unit, fill: '#161616' }, parent));
 }
@@ -236,9 +356,16 @@ function buildPlayer(pose) {
 }
 function buildScene() {
   gWorld.innerHTML = ''; gDoor.innerHTML = ''; gKey.innerHTML = ''; gParticles.innerHTML = '';
-  L.platforms.forEach(p => {
-    el('rect', { x: p.x, y: p.y, width: p.w, height: p.h, fill: '#a63d14' }, gWorld);
-    el('rect', { x: p.x, y: p.y, width: p.w, height: 6, fill: '#c6531d' }, gWorld);
+  L.platforms.forEach((p, i) => {
+    if (p.style) { drawBlockDesign(gWorld, p.x, p.y, p.w, p.h, p.style, false, i + 3); return; }
+    el('rect', { x: p.x, y: p.y, width: p.w, height: p.h, fill: platBody }, gWorld);
+    el('rect', { x: p.x, y: p.y, width: p.w, height: 6, fill: platTop }, gWorld);
+  });
+  L.traps.forEach((t, i) => {
+    drawBlockDesign(gWorld, t.x, t.y, t.w, t.h, t.mat, true, i + 11);
+    t.spikesG = el('g', {}, gWorld);
+    spikeXs(t.x, t.w).forEach(cx => spikePolys(t.spikesG, cx));
+    t.spikesG.setAttribute('transform', 'translate(0,' + t.y + ') scale(1,0)');
   });
   L.crumbles.forEach(c => {
     c.g = el('g', {}, gWorld);
@@ -286,9 +413,11 @@ let gDoorEl = null;
 /* ---------- level flow ---------- */
 function loadLevel(i) {
   const d = LEVELS[i];
+  applyTheme(Math.ceil((i + 1) / 10));
   L = {
     name: d.name,
-    platforms: d.p.map(a => ({ x: a[0], y: a[1], w: a[2], h: a[3] })),
+    platforms: d.p.map(a => ({ x: a[0], y: a[1], w: a[2], h: a[3], style: a[4] || null })),
+    traps: (d.tr || []).map(o => ({ x: o.x, y: o.y, w: o.w, h: 40, mat: o.mat, state: 'idle', timer: 0, stand: 0, frac: 0 })),
     spikes: d.s.map(a => ({ x: a[0], y: a[1] })),
     hidden: d.hs.map(o => ({ ...o, on: false })),
     crumbles: d.cr.map(a => ({ x: a[0], y: a[1], w: a[2], h: a[3], timer: -1, gone: false, vy: 0 })),
@@ -304,7 +433,7 @@ function loadLevel(i) {
   player.x = d.spawn[0]; player.y = d.spawn[1]; player.vx = 0; player.vy = 0;
   particles = [];
   buildScene();
-  levelLabel.textContent = 'Level ' + (i + 1) + ' — ' + d.name;
+  levelLabel.textContent = 'Chapter ' + Math.ceil((i + 1) / 10) + ' · Mission ' + (i + 1) + ' — ' + d.name;
   deathLabel.textContent = deaths;
   render();
 }
@@ -325,7 +454,7 @@ function die() {
 }
 function hatUnlocked(n) {
   if (n >= 1 && n <= 10) return unlocked >= n;
-  if (n === 11) return completedGame;
+  if (n === 11) return beatGameOnce || completedGame;
   if (n === 12) return bestWinDeaths !== null && bestWinDeaths < 30;
   return false;
 }
@@ -352,11 +481,11 @@ function winLevel() {
   levelIdx++;
   if (levelIdx >= LEVELS.length) {
     const had11 = hatUnlocked(11), had12 = hatUnlocked(12);
-    playing = false; completedGame = true; unlocked = LEVELS.length - 1; levelIdx = LEVELS.length - 1;
+    playing = false; completedGame = true; beatGameOnce = true; unlocked = LEVELS.length - 1; levelIdx = LEVELS.length - 1;
     if (bestWinDeaths === null || deaths < bestWinDeaths) bestWinDeaths = deaths;
-    if (!had11) msgs.push('🎩 New hat unlocked: Level 11 Dragon Crown Hat! (All 10 missions completed)');
+    if (!had11) msgs.push('🎩 New hat unlocked: Level 11 Dragon Crown Hat! (All ' + LEVELS.length + ' missions completed)');
     if (!had12 && bestWinDeaths !== null && bestWinDeaths < 30) msgs.push('🎩 New hat unlocked: Level 12 Legendary Halo Crown Hat! (Game completed with under 30 total deaths)');
-    $('winStats').textContent = 'You finished all ' + LEVELS.length + ' levels with ' + deaths + ' deaths. The door respects you now. (A little.)';
+    $('winStats').textContent = 'You finished all ' + LEVELS.length + ' levels with ' + deaths + ' deaths. The door respects you now. (A little.) Chapter 2 continues in the next update…';
     winScreen.classList.remove('hidden');
   } else {
     loadLevel(levelIdx);
@@ -406,7 +535,7 @@ function refreshCharCards() {
 }
 function hatHint(n) {
   if (n <= 10) return 'Complete mission ' + n;
-  if (n === 11) return 'Complete all 10 missions';
+  if (n === 11) return 'Complete all ' + LEVELS.length + ' missions';
   return 'Finish the game with under 30 total deaths';
 }
 let storeReturn = 'menu';
@@ -445,10 +574,16 @@ let mapReturn = 'menu';
 function nodePos(i) {
   const perRow = 5, row = Math.floor(i / perRow);
   let col = i % perRow; if (row % 2 === 1) col = perRow - 1 - col;
-  return { x: 10 + col * 20, y: row === 0 ? 26 : 72 };
+  return { x: 10 + col * 20, y: row === 0 ? 22 : row === 1 ? 47 : 72 };
 }
 function buildMap() {
   const nodes = $('mapNodes'); nodes.innerHTML = '';
+  /* chapter headings: Chapter 1 = Missions 1–10 (rows 1–2), Chapter 2 = 11+ */
+  [[1, 'CHAPTER 1'], [58, 'CHAPTER 2']].forEach(([top, txt]) => {
+    const hd = document.createElement('div');
+    hd.className = 'map-chapter'; hd.textContent = txt; hd.style.top = top + '%';
+    nodes.appendChild(hd);
+  });
   const pts = [];
   LEVELS.forEach((lv, i) => {
     const pos = nodePos(i); pts.push(pos.x + ',' + pos.y);
@@ -480,6 +615,7 @@ function closeMap() {
 function rectsOverlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 function solids() {
   const list = L.platforms.slice();
+  L.traps.forEach(t => list.push(t));
   L.crumbles.forEach(c => { if (!c.gone) list.push(c); });
   L.movers.forEach(m => list.push(m));
   L.fallers.forEach(f => { if (f.landed) list.push({ x: f.x, y: f.y, w: 44, h: 44 }); });
@@ -522,6 +658,31 @@ function update() {
     if (c.timer > 0) c.timer--;
     if (c.timer === 0) { c.gone = true; sfx.trap(); }
   });
+  /* spike blocks (v1.7.0): stand ~0.35 s → WARNING ~0.3 s (tips peek,
+     block shakes; leaving cancels — fair) → POPPED ~0.85 s (deadly) →
+     retract + 0.5 s cooldown. Solid in every state; spikes only kill
+     once they are mostly out (frac >= 0.6). */
+  L.traps.forEach(t => {
+    const standing = player.onGround && player.y + player.h === t.y && player.x + player.w > t.x && player.x < t.x + t.w;
+    if (t.state === 'idle') {
+      t.frac = Math.max(0, t.frac - 0.125);
+      if (standing) { t.stand++; if (t.stand >= 21) { t.state = 'warn'; t.timer = 18; } }
+      else t.stand = 0;
+    } else if (t.state === 'warn') {
+      t.frac = Math.min(0.15, t.frac + 0.05);
+      if (!standing) { t.state = 'idle'; t.stand = 0; }
+      else { t.timer--; if (t.timer <= 0) { t.state = 'pop'; t.timer = 51; sfx.trap(); } }
+    } else if (t.state === 'pop') {
+      t.frac = Math.min(1, t.frac + 1 / 6);
+      t.timer--; if (t.timer <= 0) { t.state = 'cool'; t.timer = 30; }
+    } else { /* cool */
+      t.frac = Math.max(0, t.frac - 0.125);
+      t.timer--; if (t.timer <= 0) { t.state = 'idle'; t.stand = 0; }
+    }
+  });
+  for (const t of L.traps) {
+    if (t.frac >= 0.6 && rectsOverlap(player, { x: t.x + 4, y: t.y - SPIKE_H, w: t.w - 8, h: SPIKE_H })) { die(); return; }
+  }
   L.hidden.forEach(hs => {
     if (!hs.on && player.x > hs.tx) { hs.on = true; sfx.trap(); }
     if (hs.on && rectsOverlap(player, { x: hs.x + 4, y: hs.y - 20, w: hs.w - 8, h: 20 })) die();
@@ -562,6 +723,10 @@ function render() {
     if (!c.gone && c.rect) c.rect.setAttribute('fill', c.timer >= 0 && c.timer < 12 ? '#8a5a2b' : '#b07a3f');
   });
   L.hidden.forEach(hs => hs.polygon.setAttribute('display', hs.on ? '' : 'none'));
+  L.traps.forEach(t => {
+    const shake = t.state === 'warn' ? (t.timer % 4 < 2 ? 0.8 : -0.8) : 0;
+    t.spikesG.setAttribute('transform', 'translate(' + shake + ',' + t.y + ') scale(1,' + t.frac.toFixed(3) + ')');
+  });
   L.fallers.forEach(f => {
     f.g.setAttribute('transform', 'translate(' + f.x + ',' + f.y + ')');
     f.chain.setAttribute('display', f.dropped ? 'none' : '');

@@ -10,6 +10,57 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.7.0 — 2026-12-06
+**Chapter 2 opens — spike blocks, 3 new missions, cave background**
+
+- 🗺️ **Chapter structure (new):** the game is organized in chapters of
+  10 missions. Chapter 1 = Missions 1–10 (unchanged). This release opens
+  **Chapter 2** with Missions 11–13 (Chapter 2 will grow to Missions
+  11–20 in later updates; more chapters are planned after that).
+- ⚠️ **New trap — spike blocks** (the user's approved V1 designs: Dirt /
+  Metal / Wood / Stone floor blocks with small holes on top and white
+  stepped spikes, drawn in the game's SVG style):
+  - Stand on one for ~0.35 s → **WARNING** ~0.3 s (spike tips peek ~4 px
+    from the holes, block shakes) → **POPPED** ~0.85 s (spikes fully
+    out; touching them kills, like static spikes) → retract + 0.5 s
+    cooldown → idle.
+  - Fair by design: stepping off during WARNING cancels the trap.
+    Spikes only kill once mostly out (≥60%) — hidden spikes never kill.
+    Trap blocks stay solid in every state.
+- 🚪 **Mission 11 "Watch Your Step"** — Dirt spike-block floor sections
+  teaching the mechanic, safe rest platforms between them, key in the
+  open: pure timing.
+- 🚪 **Mission 12 "Iron Floor"** — four Metal spike blocks in a row:
+  each starts its pop cycle as you cross it, so running the floor makes
+  a chasing wave of spikes; safe 15 px plates between blocks, two rest
+  platforms (one holds the key), a falling block on the home stretch.
+- 🚪 **Mission 13 "The Spiked Crown"** — Wood and Stone spike blocks
+  mixed with SAFE look-alike blocks (same design, **no holes** — the
+  subtle tell), a hidden-spikes ambush, and a moving platform over the
+  last trap floor.
+- 🕳️ **Chapter 2 background — underground cave:** deep indigo→plum sky,
+  dark stalactites, cave-pillar silhouettes, small glowing purple
+  crystals; Chapter 2 platforms turn dark plum-brown but keep the
+  orange top edge. Chapter 1 keeps its day look exactly. Player, key,
+  door, spikes and trap blocks keep their colours in both chapters —
+  only the backdrop and platform colours change.
+- 🧭 **Chapter framing in the UI:** HUD reads "Chapter 2 · Mission 11"
+  (Chapter 1 likewise on Missions 1–10); the level map groups nodes
+  under CHAPTER 1 / CHAPTER 2 headings (map is a bit taller to fit);
+  the win screen notes "Chapter 2 continues in the next update…".
+- 🎩 **Hat unlock mapping with 13 missions:** Hats 1–10 still unlock by
+  completing Missions 1–10. **Hat 11 (Dragon Crown)** now unlocks when
+  **all 13 missions** are completed; **Hat 12 (Legendary Halo Crown)**
+  still needs a full completion with under 30 total deaths.
+- 💾 **Old saves (v1.6.0 and earlier) are safe:** a save that completed
+  the old 10-mission game re-opens as in-progress at Mission 11,
+  keeping deaths, characters and best finish — and **an unlocked hat is
+  never revoked**: anyone who already earned Hat 11 or 12 keeps them
+  (a persistent "finished the game before" flag now backs Hat 11).
+- Version `1.7.0`: `GAME_VERSION`, VERSION file, badges, asset queries
+  (`game.js?v=1.7.0`, `style.css?v=1.7.0`); the Worker still serves
+  everything `no-cache`.
+
 ## v1.6.0 — 2026-12-06
 **Movement V2 — side-view animated characters (user-approved designs)**
 
