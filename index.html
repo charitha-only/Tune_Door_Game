@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Tune Door Game — The Door Is Lying</title>
+<meta name="description" content="Tune Door Game: a rage troll platformer for the browser. Reach the door... if the door lets you. Play free at tune.malsanka.com">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23f5a623'/><rect x='34' y='18' width='32' height='64' rx='4' fill='%232b1200'/><circle cx='60' cy='52' r='4' fill='%23ffd23f'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="wrap">
+    <header id="hud">
+      <div class="hud-left">🚪 <span id="levelLabel">Level 1</span></div>
+      <div class="hud-mid">TUNE DOOR GAME</div>
+      <div class="hud-right">💀 <span id="deathLabel">0</span> &nbsp; <button id="restartBtn" title="Restart level (R)">↻</button> <button id="soundBtn" title="Sound on/off">🔊</button></div>
+    </header>
+
+    <div id="stage">
+      <canvas id="game" width="960" height="540"></canvas>
+
+      <div id="menu" class="overlay">
+        <h1 class="logo">TUNE&nbsp;DOOR</h1>
+        <p class="tagline">Reach the door. Trust nothing. The floor lies, the spikes hide,<br>and the door itself runs away. 😈</p>
+        <button id="playBtn" class="big-btn">▶ &nbsp;1 PLAYER</button>
+        <p class="controls">⬅️ ➡️ / A D — move &nbsp;•&nbsp; ⬆️ / W / SPACE — jump &nbsp;•&nbsp; R — restart</p>
+        <p class="levels-note">10 troll levels • How many deaths will it take you?</p>
+      </div>
+
+      <div id="winScreen" class="overlay hidden">
+        <h1 class="logo small">YOU ESCAPED! 🎉</h1>
+        <p class="tagline" id="winStats"></p>
+        <button id="againBtn" class="big-btn">↻ &nbsp;PLAY AGAIN</button>
+      </div>
+
+      <div id="touch">
+        <div class="t-group">
+          <button id="tLeft">◀</button>
+          <button id="tRight">▶</button>
+        </div>
+        <button id="tJump">⬆</button>
+      </div>
+    </div>
+
+    <footer id="foot">Made for <strong>tune.malsanka.com</strong> • An original troll platformer inspired by the rage-door genre • Keyboard + touch supported</footer>
+  </div>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# 🚪 Tune Door Game
+
+An original browser troll-platformer inspired by the rage-door genre (like Level Devil):
+reach the door — but the floor crumbles, spikes hide, ceilings fall, and the door runs away.
+
+**Play:** https://tune.malsanka.com
+
+## Features
+- 10 hand-built troll levels (hidden spikes, crumbling floors, falling spike-blocks, moving platforms, locked doors + keys, a door that runs away)
+- Keyboard (← → / A D, ↑ / W / Space, R restart) and mobile touch controls
+- Death counter, level names, tiny WebAudio sound effects — no audio files needed
+- Pure HTML/CSS/JS — no build step, no dependencies
+
+## Run locally
+Open `index.html` in a browser, or:
+```bash
+python3 -m http.server 8080
+# then visit http://localhost:8080
+```
+
+## Hosting on Cloudflare Pages (tune.malsanka.com)
+1. Push this repo to GitHub.
+2. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git** → select `Tune_Door_Game`.
+3. Build settings: Framework preset **None**, Build command *(leave empty)*, Output directory `/`.
+4. Deploy, then in the Pages project → **Custom domains** → add `tune.malsanka.com`.
+5. Cloudflare will create the DNS record automatically if the domain is on Cloudflare. Done — the game is live over HTTPS.
+
+## License
+Original code and art © Charitha (malsanka.com). Not affiliated with Level Devil or its creators.
