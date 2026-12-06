@@ -10,6 +10,20 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.5.1 — 2026-12-06
+**Fix: returning players saw a mixed old/new game (user screenshot)**
+
+- 🐛 **Bug** — v1.5.0's new `index.html` loaded, but browsers that had
+  played v1.4.0 kept the OLD `game.js` from cache (it was served with
+  `max-age=3600`): the version badges still showed v1.4.0 and the
+  character-select cards (rendered by the new JS) never appeared.
+- 🔧 **Fix** — `game.js` / `style.css` are now requested with a version
+  query (`game.js?v=1.5.1`, `style.css?v=1.5.1`) so every release
+  fetches fresh files, and the Worker now serves JS/CSS with
+  `no-cache` (revalidate) instead of a 1-hour cache. Future version
+  bumps only need the query number updated with `GAME_VERSION`.
+- No gameplay, character or hat changes from v1.5.0.
+
 ## v1.5.0 — 2026-12-06
 **Characters + Hats Store — 2 pixel characters, 12 level hats (user designs)**
 
