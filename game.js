@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VERSION = '1.5.1';
+const GAME_VERSION = '1.6.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
@@ -8,6 +8,9 @@ const GAME_VERSION = '1.5.1';
    tiny file size, fast loading. Same physics as before.
    v1.5.0: 2 selectable pixel characters + 12 level hats in a Hats
    Store. Skins only — physics, hitbox and gameplay are unchanged.
+   v1.6.0: in-game player uses the approved side-view Movement V2
+   sprites (idle / 4-frame run cycle / jump / fall). Menu and store
+   cards still show the front-view characters. Skins only, again.
    ============================================================ */
 const $ = id => document.getElementById(id);
 const levelLabel = $('levelLabel'), deathLabel = $('deathLabel');
@@ -133,6 +136,36 @@ const HATS = [
   { name: 'Legendary Halo Crown', w: 22, h: 10, rects: [[4,0,16],[2,1,20],[2,2,2],[20,2,2],[4,3,16],[1,5,2],[7,5,2],[13,5,2],[19,5,2],[1,6,2],[7,6,2],[13,6,2],[19,6,2],[1,7,21],[2,8,20],[2,9,20]] }
 ];
 
+/* ---------- side-view movement sprites (v1.6.0) ----------
+/* Approved Movement V2 assets (~/workspace/character-design/pixel/movement-v2-side/):
+   side profile facing RIGHT, 22px-wide grids (Shorty 22 tall, Tall 28 tall).
+   Per pose only the BODY runs are stored (rows at/below the built-in hat);
+   the hat is a separate layer — the sprite's own side-view built-in hat
+   (defHat, from the idle pose) by default, or the equipped store hat (also
+   a 22-wide grid) sitting on the head. Facing left uses the render flip. */
+const SIDE = [
+  { name: 'Shorty', w: 22, h: 22, hatH: 5, defHat: [[5,1,11],[3,2,15],[2,3,17],[4,4,13]], poses: {
+      idle: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,11],[6,13,11],[6,14,10],[10,15,2],[14,15,2],[10,16,3],[10,17,4],[10,18,4],[10,19,4],[10,20,4],[10,21,4]],
+      run1: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[5,10,11],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[9,15,5],[8,16,2],[13,16,3],[7,17,2],[15,17,2],[4,18,4],[16,18,3],[3,19,2],[18,19,2],[19,20,2]],
+      run2: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,3],[10,16,3],[9,17,2],[12,17,2],[9,18,2],[12,18,2],[8,19,2],[12,19,2],[8,20,2],[11,20,2]],
+      run3: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,11],[6,11,12],[6,12,10],[17,12,3],[6,13,10],[19,13,2],[6,14,10],[8,15,2],[11,15,2],[5,16,4],[12,16,3],[4,17,2],[14,17,2],[2,18,3],[15,18,2],[16,19,2],[17,20,2],[18,21,2]],
+      run4: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,2],[14,15,2],[10,16,3],[10,17,3],[8,18,3],[12,18,2],[7,19,2],[13,19,2]],
+      jump: [[7,5,8],[17,5,2],[7,6,8],[16,6,2],[7,7,10],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,3],[9,16,2],[12,16,3],[9,17,2],[14,17,3],[10,18,2],[16,18,3],[11,19,2]],
+      fall: [[7,5,8],[16,5,2],[7,6,10],[7,7,9],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,2],[9,16,4],[8,17,2],[12,17,2],[8,18,2],[12,18,2],[7,19,2],[13,19,2],[6,20,2],[13,20,2],[5,21,2],[14,21,2]]
+    } },
+  { name: 'Tall', w: 22, h: 28, hatH: 2, defHat: [[2,0,18],[2,1,18]], poses: {
+      idle: [[8,2,6],[8,3,6],[8,4,6],[7,5,8],[7,6,8],[7,7,8],[7,8,8],[7,9,9],[7,10,9],[7,11,8],[10,12,2],[13,12,2],[10,13,2],[10,14,3],[10,15,3],[10,16,3],[10,17,4],[10,18,4],[10,19,4],[10,20,4],[10,21,4],[10,22,4],[10,23,4],[10,24,4],[10,25,4],[10,26,4]],
+      run1: [[8,2,6],[8,3,6],[8,4,6],[7,5,8],[7,6,8],[4,7,2],[7,7,8],[5,8,10],[7,9,8],[7,10,8],[7,11,8],[9,12,4],[9,13,2],[12,13,2],[8,14,2],[13,14,2],[7,15,2],[13,15,2],[7,16,2],[14,16,2],[6,17,2],[15,17,2],[5,18,2],[16,18,2],[4,19,2],[17,19,2],[3,20,2],[17,20,2],[2,21,2],[18,21,2],[19,22,2],[19,23,2],[20,24,2]],
+      run2: [[8,2,6],[8,3,6],[8,4,6],[7,5,8],[7,6,8],[7,7,8],[7,8,8],[7,9,8],[7,10,8],[7,11,8],[10,12,2],[9,13,3],[10,14,3],[10,15,3],[9,16,4],[9,17,2],[12,17,2],[9,18,2],[12,18,2],[9,19,2],[12,19,2],[9,20,2],[12,20,2],[9,21,2],[12,21,2],[8,22,2],[11,22,2],[8,23,2],[11,23,2],[8,24,2],[11,24,2]],
+      run3: [[8,2,6],[8,3,6],[8,4,6],[7,5,8],[7,6,8],[7,7,9],[7,8,11],[7,9,8],[17,9,2],[7,10,8],[18,10,3],[7,11,8],[9,12,4],[8,13,2],[11,13,2],[7,14,2],[12,14,2],[6,15,2],[13,15,2],[5,16,2],[14,16,2],[4,17,2],[14,17,2],[3,18,2],[15,18,2],[2,19,2],[16,19,2],[1,20,2],[16,20,2],[17,21,2],[17,22,2],[18,23,2],[18,24,2],[19,25,2]],
+      run4: [[8,2,6],[8,3,6],[8,4,6],[7,5,8],[7,6,8],[7,7,8],[7,8,8],[7,9,8],[7,10,8],[7,11,8],[10,12,2],[13,12,2],[10,13,3],[10,14,3],[9,15,4],[9,16,2],[12,16,2],[9,17,2],[12,17,2],[8,18,2],[12,18,2],[8,19,2],[13,19,2],[7,20,2],[14,20,2],[6,21,2],[14,21,2]],
+      jump: [[8,2,6],[16,2,2],[8,3,6],[15,3,2],[8,4,8],[7,5,8],[7,6,8],[7,7,8],[7,8,8],[7,9,8],[7,10,8],[7,11,8],[10,12,3],[10,13,4],[9,14,2],[13,14,2],[9,15,2],[14,15,2],[9,16,2],[15,16,2],[10,17,2],[16,17,3],[10,18,2],[18,18,2],[11,19,2]],
+      fall: [[8,2,6],[15,2,2],[8,3,8],[8,4,8],[7,5,8],[7,6,8],[7,7,8],[7,8,8],[7,9,8],[7,10,8],[7,11,8],[10,12,2],[9,13,3],[9,14,4],[8,15,2],[11,15,2],[8,16,2],[11,16,2],[8,17,2],[12,17,2],[7,18,2],[12,18,2],[7,19,2],[12,19,2],[6,20,2],[12,20,2],[6,21,2],[13,21,2],[6,22,2],[14,22,2],[5,23,2],[14,23,2],[4,24,2],[14,24,2],[4,25,2],[15,25,2]]
+    } },
+];
+const RUN_CYCLE = ['run1', 'run2', 'run3', 'run4'];
+const RUN_BOB = [0, -1.6, -0.6, -1.6]; /* visual-only px bob per run frame */
+
 /* ---------- save / resume (localStorage) ---------- */
 const SAVE_KEY = 'tuneDoorGameSaveV1';
 let levelIdx = 0, deaths = 0, unlocked = 0, completedGame = false;
@@ -169,19 +202,27 @@ let doorBody = null, doorLock = null, doorStar = null, playerG = null, eyesG = n
 function drawRuns(parent, rects, unit, x0, y0) {
   rects.forEach(r => el('rect', { x: x0 + r[0] * unit, y: y0 + r[1] * unit, width: r[2] * unit, height: unit, fill: '#161616' }, parent));
 }
-function buildPlayer() {
+let builtPose = null, runFrame = 0, bobY = 0;
+function poseFor() {
+  if (!playing) return 'idle';
+  if (!player.onGround) return player.vy < 0 ? 'jump' : 'fall';
+  if (player.vx !== 0) return RUN_CYCLE[runFrame];
+  return 'idle';
+}
+function buildPlayer(pose) {
+  const side = SIDE[selChar];
+  pose = pose || builtPose || 'idle';
+  builtPose = pose;
   gPlayer.innerHTML = '';
   playerG = el('g', {}, gPlayer);
-  const ch = CHARACTERS[selChar];
-  const unit = player.h / ch.totalH;              /* one pixel, sized so the default look fills the hitbox height */
-  const bodyTop = player.h - ch.bodyH * unit;      /* sprite bottom stays on the hitbox bottom */
+  const unit = Math.min(player.h / side.h, (player.w + 6) / side.w);
+  const x0 = (player.w - side.w * unit) / 2;
+  const y0 = player.h - side.h * unit;           /* sprite bottom stays on the hitbox bottom */
+  const headY = y0 + side.hatH * unit;            /* top of the head (grid row hatH) */
   const hat = equippedHat > 0 ? HATS[equippedHat - 1] : null;
-  const hatUnit = unit * ch.w / 22;                /* store hats were drawn on a 22-wide grid */
-  const hatH = hat ? hat.h * hatUnit : ch.defHatH * unit;
-  const hatX = (player.w - (hat ? hat.w * hatUnit : ch.w * unit)) / 2;
-  if (hat) drawRuns(playerG, hat.rects, hatUnit, hatX, bodyTop - hatH);
-  else drawRuns(playerG, ch.defHat, unit, (player.w - ch.w * unit) / 2, bodyTop - hatH);
-  drawRuns(playerG, ch.body, unit, (player.w - ch.w * unit) / 2, bodyTop);
+  if (hat) drawRuns(playerG, hat.rects, unit, x0 + (side.w - hat.w) * unit / 2, headY - hat.h * unit);
+  else drawRuns(playerG, side.defHat, unit, x0, y0);
+  drawRuns(playerG, side.poses[pose] || side.poses.idle, unit, x0, y0);
   eyesG = null;
 }
 function buildScene() {
@@ -525,7 +566,10 @@ function render() {
     if (L.keyPos.taken) keyG.setAttribute('display', 'none');
     else { keyG.setAttribute('display', ''); keyG.setAttribute('transform', 'translate(' + L.keyPos.x + ',' + (L.keyPos.y + Math.sin(Date.now() / 300) * 4) + ')'); }
   }
-  playerG.setAttribute('transform', 'translate(' + player.x + ',' + player.y + ') scale(' + player.face + ',1) translate(' + (player.face < 0 ? -player.w : 0) + ',0)');
+  const wantPose = poseFor();
+  if (wantPose !== builtPose) buildPlayer(wantPose);
+  bobY = (player.onGround && player.vx !== 0) ? RUN_BOB[runFrame] : 0;
+  playerG.setAttribute('transform', 'translate(' + player.x + ',' + (player.y + bobY) + ') scale(' + player.face + ',1) translate(' + (player.face < 0 ? -player.w : 0) + ',0)');
   /* particle pool */
   while (gParticles.childNodes.length < particles.length) el('rect', { width: 5, height: 5 }, gParticles);
   while (gParticles.childNodes.length > particles.length) gParticles.removeChild(gParticles.lastChild);
@@ -533,9 +577,15 @@ function render() {
 }
 /* fixed-step physics at 60 Hz, rendered by rAF — smooth on 60/90/120 Hz screens */
 let lastTs = 0, acc = 0;
+let runClock = 0;
 function frame(ts) {
   if (!lastTs) lastTs = ts;
-  acc += Math.min(ts - lastTs, 100); lastTs = ts;
+  const dtMs = Math.min(ts - lastTs, 100);
+  acc += dtMs; lastTs = ts;
+  if (playing && !paused && player.onGround && player.vx !== 0) {
+    runClock += dtMs;
+    if (runClock >= 110) { runClock = 0; runFrame = (runFrame + 1) % RUN_CYCLE.length; }
+  } else runClock = 0;
   while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
   render();
   requestAnimationFrame(frame);

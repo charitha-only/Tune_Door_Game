@@ -10,6 +10,31 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.6.0 — 2026-12-06
+**Movement V2 — side-view animated characters (user-approved designs)**
+
+- 🏃 **Side-view movement sprites in-game** — both pixel characters now
+  animate in side profile (facing the way they move), using the user's
+  approved Movement V2 designs from `character-design/pixel/movement-v2-side/`:
+  - **Idle** when standing on the ground.
+  - **4-frame run cycle** (run1 → run2 → run3 → run4, ~110 ms per frame)
+    that advances only while actually moving horizontally, with a subtle
+    1–2 px body bob. Legs bend at the knee; arms swing.
+  - **Jump pose** while rising, **fall pose** while falling.
+  - Facing flips horizontally when moving left; the last facing is kept
+    when idle (same render flip as before).
+- 🎩 **Hats still layer on top** — the sprite is stored as body-below-the-hat
+  + a separate hat layer, so an equipped store hat replaces the side-view
+  sprite's built-in hat rows and sits on its head (slight per-character
+  centering). "Default" keeps each sprite's own built-in hat. The menu and
+  Hats Store cards still preview the front-view characters from v1.5.0 —
+  unchanged.
+- 🎮 **Skins only, as always** — hitbox (28×38), physics, levels, unlock
+  rules and the save format are untouched; v1.5.x saves load as before.
+- 🏷️ Version bumped everywhere (GAME_VERSION, VERSION, badges) and the
+  asset queries moved to `game.js?v=1.6.0` / `style.css?v=1.6.0` per the
+  v1.5.1 cache fix; the Worker bundle was regenerated (no-cache for all).
+
 ## v1.5.1 — 2026-12-06
 **Fix: returning players saw a mixed old/new game (user screenshot)**
 

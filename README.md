@@ -10,6 +10,7 @@ reach the door — but the floor crumbles, spikes hide, ceilings fall, and the d
 - Keyboard (← → / A D, ↑ / W / Space, R restart) and mobile touch controls
 - Death counter, level names, tiny WebAudio sound effects — no audio files needed
 - 2 selectable pixel characters + a Hats Store with 12 level hats that unlock as you finish missions (v1.5.0)
+- Animated side-view movement for both characters — idle, a 4-frame run cycle, jump and fall poses (v1.6.0)
 - Pure HTML/CSS/JS — no build step, no dependencies
 
 ## Run locally
