@@ -10,6 +10,23 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.4.0 — 2026-12-06
+**Full SVG rebuild — no pixels at any zoom, faster loading (user request)**
+
+- 🔍 **100% vector rendering** — the canvas is gone. The entire game
+  (background, hills, platforms, spikes, door, lock, key, character,
+  particles) is now drawn as native SVG shapes. Zoom to any size, on any
+  screen: edges stay perfectly sharp forever — there are no pixels to show.
+  The 🔑/🔒 emojis were replaced with hand-drawn vector key, padlock and
+  star so even the details are resolution-independent.
+- ⚡ **Fast loading** — no image files at all; the whole game is ~30 KB of
+  text (HTML+CSS+JS). CSS/JS are preload-hinted and served with cache
+  headers; rendering uses `requestAnimationFrame` with fixed-step 60 Hz
+  physics and cheap transform updates, so it stays smooth on 60/90/120 Hz
+  screens and weak phones alike.
+- Gameplay, levels, save/resume, pause and the level map are unchanged
+  from v1.3.0.
+
 ## v1.3.0 — 2026-12-06
 **Responsive + save/resume + play/pause + level map (user requests)**
 

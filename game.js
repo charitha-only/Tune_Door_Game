@@ -1,25 +1,30 @@
 'use strict';
-const GAME_VERSION = '1.3.0';
+const GAME_VERSION = '1.4.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
    crumbling floors, falling ceilings and a door that runs.
-   v1.3.0: responsive, browser save/resume, play/pause, level map.
+   v1.4.0: 100% SVG vector rendering — infinite zoom, no pixels,
+   tiny file size, fast loading. Same physics as before.
    ============================================================ */
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const W = 960, H = 540;
 const $ = id => document.getElementById(id);
 const levelLabel = $('levelLabel'), deathLabel = $('deathLabel');
 const menu = $('menu'), pauseScreen = $('pauseScreen'), mapScreen = $('mapScreen'), winScreen = $('winScreen');
-
-/* ---------- crisp rendering on retina / high-DPI screens ---------- */
-function fitCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+const W = 960, H = 540;
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
 }
-window.addEventListener('resize', fitCanvas);
+/* decorative hills (same silhouette the canvas version drew) */
+(function hills() {
+  let d = 'M0,490 ';
+  for (let x = 0; x <= W; x += 60) d += 'L' + x + ',' + (490 - 26 - Math.abs(Math.sin(x * 0.013)) * 46).toFixed(1) + ' ';
+  d += 'L960,490 Z';
+  $('hills').setAttribute('d', d);
+})();
 
 /* ---------- tiny sound (WebAudio, no files needed) ---------- */
 let audioCtx = null, soundOn = true;
@@ -45,7 +50,7 @@ const sfx = {
   click:() => beep(600, 0.05, 'square', 0.03)
 };
 
-/* ---------- level data (same format as before) ---------- */
+/* ---------- level data (unchanged) ---------- */
 const LEVELS = [
   { name: 'Just a Door… Right?',
     spawn: [60, 440], door: [830, 424],
@@ -120,6 +125,76 @@ const player = { x: 0, y: 0, w: 28, h: 38, vx: 0, vy: 0, onGround: false, face: 
 const keys = {};
 let hasKey = false, doorX = 0, doorShiftsLeft = 0, particles = [];
 
+/* ---------- SVG scene building ---------- */
+const gWorld = $('gWorld'), gDoor = $('gDoor'), gKey = $('gKey'), gPlayer = $('gPlayer'), gParticles = $('gParticles');
+function spikePoints(x, y, count) {
+  let pts = '';
+  for (let i = 0; i < count; i++) pts += (x + i * 20) + ',' + y + ' ' + (x + i * 20 + 10) + ',' + (y - 24) + ' ' + (x + i * 20 + 20) + ',' + y + ' ';
+  return pts.trim();
+}
+let doorBody = null, doorLock = null, doorStar = null, playerG = null, eyesG = null, keyG = null;
+function buildPlayer() {
+  gPlayer.innerHTML = '';
+  playerG = el('g', {}, gPlayer);
+  el('rect', { x: 0, y: 8, width: 28, height: 30, rx: 3, fill: '#161616' }, playerG);
+  el('polygon', { points: '2,10 -3,-4 10,6', fill: '#161616' }, playerG);
+  el('polygon', { points: '26,10 31,-4 18,6', fill: '#161616' }, playerG);
+  eyesG = el('g', {}, playerG);
+  el('rect', { x: 6, y: 16, width: 5, height: 7, fill: '#fff' }, eyesG);
+  el('rect', { x: 17, y: 16, width: 5, height: 7, fill: '#fff' }, eyesG);
+  el('rect', { x: 7.5, y: 18, width: 2.5, height: 3, fill: '#161616' }, eyesG);
+  el('rect', { x: 18.5, y: 18, width: 2.5, height: 3, fill: '#161616' }, eyesG);
+}
+function buildScene() {
+  gWorld.innerHTML = ''; gDoor.innerHTML = ''; gKey.innerHTML = ''; gParticles.innerHTML = '';
+  L.platforms.forEach(p => {
+    el('rect', { x: p.x, y: p.y, width: p.w, height: p.h, fill: '#a63d14' }, gWorld);
+    el('rect', { x: p.x, y: p.y, width: p.w, height: 6, fill: '#c6531d' }, gWorld);
+  });
+  L.crumbles.forEach(c => {
+    c.g = el('g', {}, gWorld);
+    c.rect = el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, fill: '#b07a3f' }, c.g);
+    el('polyline', { points: (c.x + 8) + ',' + (c.y + 3) + ' ' + (c.x + c.w / 2) + ',' + (c.y + c.h - 4) + ' ' + (c.x + c.w - 10) + ',' + (c.y + 4), fill: 'none', stroke: 'rgba(0,0,0,.45)', 'stroke-width': 1.5 }, c.g);
+  });
+  L.movers.forEach(m => {
+    m.g = el('g', {}, gWorld);
+    el('rect', { x: 0, y: 0, width: m.w, height: m.h, fill: '#5b2c8a' }, m.g);
+    el('rect', { x: 0, y: 0, width: m.w, height: 5, fill: '#8e5bd6' }, m.g);
+  });
+  L.spikes.forEach(s => el('polygon', { points: spikePoints(s.x, s.y, 2), fill: '#d8d8d8', stroke: '#8a8a8a', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, gWorld));
+  L.hidden.forEach(hs => {
+    hs.polygon = el('polygon', { points: spikePoints(hs.x, hs.y, Math.floor(hs.w / 20)), fill: '#d8d8d8', stroke: '#8a8a8a', 'stroke-width': 1.5, 'stroke-linejoin': 'round', display: 'none' }, gWorld);
+  });
+  L.fallers.forEach(f => {
+    f.g = el('g', {}, gWorld);
+    f.chain = el('line', { x1: 22, y1: -600, x2: 22, y2: 0, stroke: 'rgba(0,0,0,.3)', 'stroke-width': 2 }, f.g);
+    el('rect', { x: 0, y: 0, width: 44, height: 34, fill: '#6e6e6e' }, f.g);
+    el('polygon', { points: spikePoints(2, 58, 2), fill: '#d8d8d8', stroke: '#8a8a8a', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, f.g);
+  });
+  /* door */
+  const dg = el('g', {}, gDoor);
+  el('rect', { x: -5, y: -6, width: 66, height: 72, fill: '#2b1200' }, dg);
+  doorBody = el('rect', { x: 0, y: 0, width: 56, height: 66, fill: '#4a4a4a' }, dg);
+  el('circle', { cx: 44, cy: 34, r: 5, fill: '#ffd23f' }, dg);
+  doorLock = el('g', {}, dg);
+  el('path', { d: 'M21,24 v-5 a7,7 0 0 1 14,0 v5', fill: 'none', stroke: '#ffd23f', 'stroke-width': 3 }, doorLock);
+  el('rect', { x: 17, y: 24, width: 22, height: 17, rx: 3, fill: '#ffd23f' }, doorLock);
+  el('circle', { cx: 28, cy: 31, r: 3, fill: '#2b1200' }, doorLock);
+  doorStar = el('polygon', { points: '28,12 31.5,22 42,22 33.5,28.5 36.5,39 28,32.5 19.5,39 22.5,28.5 14,22 24.5,22', fill: '#ffd23f', display: 'none' }, dg);
+  gDoorEl = dg;
+  /* key (pure vector — no emoji, stays sharp) */
+  if (L.keyPos) {
+    keyG = el('g', {}, gKey);
+    el('circle', { cx: 10, cy: 10, r: 7.5, fill: 'none', stroke: '#ffcf3f', 'stroke-width': 4.5 }, keyG);
+    el('line', { x1: 16, y1: 16, x2: 30, y2: 30, stroke: '#ffcf3f', 'stroke-width': 4.5, 'stroke-linecap': 'round' }, keyG);
+    el('line', { x1: 24, y1: 24, x2: 30, y2: 19, stroke: '#ffcf3f', 'stroke-width': 4, 'stroke-linecap': 'round' }, keyG);
+    el('line', { x1: 28, y1: 28, x2: 34, y2: 23, stroke: '#ffcf3f', 'stroke-width': 4, 'stroke-linecap': 'round' }, keyG);
+  } else keyG = null;
+  buildPlayer();
+}
+let gDoorEl = null;
+
+/* ---------- level flow ---------- */
 function loadLevel(i) {
   const d = LEVELS[i];
   L = {
@@ -139,10 +214,11 @@ function loadLevel(i) {
   hasKey = !L.keyPos;
   player.x = d.spawn[0]; player.y = d.spawn[1]; player.vx = 0; player.vy = 0;
   particles = [];
+  buildScene();
   levelLabel.textContent = 'Level ' + (i + 1) + ' — ' + d.name;
   deathLabel.textContent = deaths;
+  render();
 }
-
 function startAtLevel(i) {
   levelIdx = i; startTime = Date.now();
   hideAllOverlays();
@@ -150,9 +226,12 @@ function startAtLevel(i) {
   saveGame();
 }
 function newGame() { deaths = 0; unlocked = 0; completedGame = false; startAtLevel(0); }
+function burst(x, y, color, n) {
+  for (let i = 0; i < n; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 6, life: 30, c: color });
+}
 function die() {
   deaths++; deathLabel.textContent = deaths; sfx.die();
-  for (let i = 0; i < 22; i++) particles.push({ x: player.x + 14, y: player.y + 19, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 6, life: 30, c: '#161616' });
+  burst(player.x + 14, player.y + 19, '#161616', 22);
   loadLevel(levelIdx); saveGame();
 }
 function winLevel() {
@@ -161,7 +240,6 @@ function winLevel() {
   levelIdx++;
   if (levelIdx >= LEVELS.length) {
     playing = false; completedGame = true; unlocked = LEVELS.length - 1; levelIdx = LEVELS.length - 1;
-    const secs = Math.round((Date.now() - startTime) / 1000);
     $('winStats').textContent = 'You finished all ' + LEVELS.length + ' levels with ' + deaths + ' deaths. The door respects you now. (A little.)';
     winScreen.classList.remove('hidden');
   } else {
@@ -181,7 +259,7 @@ function setPaused(p) {
 function hideAllOverlays() { [menu, pauseScreen, mapScreen, winScreen].forEach(o => o.classList.add('hidden')); }
 
 /* ---------- level map ---------- */
-let mapReturn = 'menu'; // where CLOSE goes back to: menu | pause | win
+let mapReturn = 'menu';
 function nodePos(i) {
   const perRow = 5, row = Math.floor(i / perRow);
   let col = i % perRow; if (row % 2 === 1) col = perRow - 1 - col;
@@ -193,10 +271,10 @@ function buildMap() {
   LEVELS.forEach((lv, i) => {
     const pos = nodePos(i); pts.push(pos.x + ',' + pos.y);
     const b = document.createElement('button');
-    b.className = 'map-node' + (i < unlocked || completedGame && i <= unlocked ? ' done' : '') + (i === levelIdx && playing ? ' current' : '') + (i > unlocked ? ' locked' : '');
-    if (i < levelIdx) b.className = 'map-node done';
-    if (i === levelIdx && (playing || paused)) b.className = 'map-node current';
     if (i > unlocked) b.className = 'map-node locked';
+    else if (i === levelIdx && (playing || paused)) b.className = 'map-node current';
+    else if (i < levelIdx || completedGame) b.className = 'map-node done';
+    else b.className = 'map-node';
     b.innerHTML = (i > unlocked ? '🔒' : (i + 1)) + '<span class="nm">' + lv.name + '</span>';
     b.title = 'Level ' + (i + 1) + ' — ' + lv.name;
     if (i <= unlocked) b.addEventListener('click', () => { sfx.click(); startAtLevel(i); });
@@ -216,7 +294,7 @@ function closeMap() {
   else if (!playing) { menu.classList.remove('hidden'); refreshMenu(); }
 }
 
-/* ---------- physics / update (unchanged mechanics) ---------- */
+/* ---------- physics / update (mechanics unchanged) ---------- */
 function rectsOverlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 function solids() {
   const list = L.platforms.slice();
@@ -226,7 +304,6 @@ function solids() {
   return list;
 }
 function spikeHitbox(sx, sy) { return { x: sx + 5, y: sy - 20, w: 30, h: 20 }; }
-
 function update() {
   if (!playing || paused) return;
   L.movers.forEach(m => {
@@ -280,7 +357,7 @@ function update() {
   const doorRect = { x: doorX, y: L.doorY, w: 56, h: 66 };
   if (doorShiftsLeft > 0 && Math.abs(player.x - doorX) < 110 && player.onGround) {
     doorX = L.doorShiftTo; doorShiftsLeft--; sfx.trap();
-    for (let i = 0; i < 12; i++) particles.push({ x: doorX + 28, y: L.doorY + 30, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, life: 20, c: '#7a1f1f' });
+    burst(doorX + 28, L.doorY + 30, '#7a1f1f', 12);
   }
   if (rectsOverlap(player, doorRect) && hasKey) winLevel();
   if (player.y > H + 60) die();
@@ -294,64 +371,44 @@ function tryJump() {
   if (player.onGround || player.coyote > 0) { player.vy = -12.4; player.onGround = false; player.coyote = 0; sfx.jump(); }
 }
 
-/* ---------- drawing (unchanged look) ---------- */
-function drawSpikes(x, y, count) {
-  ctx.fillStyle = '#d8d8d8'; ctx.strokeStyle = '#8a8a8a'; ctx.lineWidth = 1.5;
-  for (let i = 0; i < count; i++) {
-    ctx.beginPath();
-    ctx.moveTo(x + i * 20, y); ctx.lineTo(x + i * 20 + 10, y - 24); ctx.lineTo(x + i * 20 + 20, y);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-}
-function draw() {
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#ffd23f'); grad.addColorStop(1, '#f78d33');
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(180,60,20,.35)';
-  ctx.beginPath(); ctx.moveTo(0, 490);
-  for (let x = 0; x <= W; x += 60) ctx.lineTo(x, 490 - 26 - Math.abs(Math.sin(x * 0.013)) * 46);
-  ctx.lineTo(W, 490); ctx.closePath(); ctx.fill();
-  if (!L) { requestAnimationFrame(draw); return; }
-  ctx.fillStyle = '#a63d14';
-  L.platforms.forEach(p => { ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle = '#c6531d'; ctx.fillRect(p.x, p.y, p.w, 6); ctx.fillStyle = '#a63d14'; });
+/* ---------- SVG render (transforms + visibility only — GPU-cheap, vector-crisp) ---------- */
+function render() {
+  if (!L) return;
+  L.movers.forEach(m => m.g.setAttribute('transform', 'translate(' + m.x + ',' + m.y + ')'));
   L.crumbles.forEach(c => {
-    if (c.gone) return;
-    ctx.fillStyle = c.timer >= 0 && c.timer < 12 ? '#8a5a2b' : '#b07a3f';
-    ctx.fillRect(c.x, c.y, c.w, c.h);
-    ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(c.x + 8, c.y + 3); ctx.lineTo(c.x + c.w / 2, c.y + c.h - 4); ctx.lineTo(c.x + c.w - 10, c.y + 4); ctx.stroke();
+    c.g.setAttribute('display', c.gone ? 'none' : '');
+    if (!c.gone && c.rect) c.rect.setAttribute('fill', c.timer >= 0 && c.timer < 12 ? '#8a5a2b' : '#b07a3f');
   });
-  L.movers.forEach(m => { ctx.fillStyle = '#5b2c8a'; ctx.fillRect(m.x, m.y, m.w, m.h); ctx.fillStyle = '#8e5bd6'; ctx.fillRect(m.x, m.y, m.w, 5); });
-  L.spikes.forEach(s => drawSpikes(s.x, s.y, 2));
-  L.hidden.forEach(hs => { if (hs.on) drawSpikes(hs.x, hs.y, Math.floor(hs.w / 20)); });
+  L.hidden.forEach(hs => hs.polygon.setAttribute('display', hs.on ? '' : 'none'));
   L.fallers.forEach(f => {
-    ctx.fillStyle = '#6e6e6e'; ctx.fillRect(f.x, f.y, 44, 34);
-    drawSpikes(f.x + 2, f.y + 58, 2);
-    if (!f.dropped) { ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.moveTo(f.x + 22, 0); ctx.lineTo(f.x + 22, f.y); ctx.stroke(); }
+    f.g.setAttribute('transform', 'translate(' + f.x + ',' + f.y + ')');
+    f.chain.setAttribute('display', f.dropped ? 'none' : '');
   });
-  if (L.keyPos && !L.keyPos.taken) {
-    const bob = Math.sin(Date.now() / 300) * 4;
-    ctx.font = '30px serif'; ctx.fillText('🔑', L.keyPos.x, L.keyPos.y + 26 + bob);
-  }
+  gDoorEl.setAttribute('transform', 'translate(' + doorX + ',' + L.doorY + ')');
   const locked = L.keyPos && !hasKey;
-  ctx.fillStyle = '#2b1200'; ctx.fillRect(doorX - 5, L.doorY - 6, 66, 72);
-  ctx.fillStyle = locked ? '#4a4a4a' : '#7a1f1f'; ctx.fillRect(doorX, L.doorY, 56, 66);
-  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(doorX + 44, L.doorY + 34, 5, 0, 7); ctx.fill();
-  ctx.font = '17px serif'; ctx.fillText(locked ? '🔒' : '✨', doorX + 17, L.doorY + 26);
-  const px = player.x, py = player.y;
-  ctx.fillStyle = '#161616';
-  ctx.fillRect(px, py + 8, player.w, player.h - 8);
-  ctx.beginPath(); ctx.moveTo(px + 2, py + 10); ctx.lineTo(px - 3, py - 4); ctx.lineTo(px + 10, py + 6); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(px + player.w - 2, py + 10); ctx.lineTo(px + player.w + 3, py - 4); ctx.lineTo(px + player.w - 10, py + 6); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#fff';
-  const look = player.face * 3;
-  ctx.fillRect(px + 6 + look, py + 16, 5, 7); ctx.fillRect(px + 17 + look, py + 16, 5, 7);
-  ctx.fillStyle = '#161616';
-  ctx.fillRect(px + 7.5 + look, py + 18, 2.5, 3); ctx.fillRect(px + 18.5 + look, py + 18, 2.5, 3);
-  particles.forEach(p => { ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 5, 5); });
-  requestAnimationFrame(draw);
+  doorBody.setAttribute('fill', locked ? '#4a4a4a' : '#7a1f1f');
+  doorLock.setAttribute('display', locked ? '' : 'none');
+  doorStar.setAttribute('display', locked ? 'none' : '');
+  if (keyG) {
+    if (L.keyPos.taken) keyG.setAttribute('display', 'none');
+    else { keyG.setAttribute('display', ''); keyG.setAttribute('transform', 'translate(' + L.keyPos.x + ',' + (L.keyPos.y + Math.sin(Date.now() / 300) * 4) + ')'); }
+  }
+  playerG.setAttribute('transform', 'translate(' + player.x + ',' + player.y + ')');
+  eyesG.setAttribute('transform', 'translate(' + (player.face * 3) + ',0)');
+  /* particle pool */
+  while (gParticles.childNodes.length < particles.length) el('rect', { width: 5, height: 5 }, gParticles);
+  while (gParticles.childNodes.length > particles.length) gParticles.removeChild(gParticles.lastChild);
+  particles.forEach((p, i) => { const r = gParticles.childNodes[i]; r.setAttribute('x', p.x); r.setAttribute('y', p.y); r.setAttribute('fill', p.c); });
 }
-function loop() { update(); setTimeout(loop, 1000 / 60); }
+/* fixed-step physics at 60 Hz, rendered by rAF — smooth on 60/90/120 Hz screens */
+let lastTs = 0, acc = 0;
+function frame(ts) {
+  if (!lastTs) lastTs = ts;
+  acc += Math.min(ts - lastTs, 100); lastTs = ts;
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  render();
+  requestAnimationFrame(frame);
+}
 
 /* ---------- input ---------- */
 const touch = { left: false, right: false };
@@ -364,12 +421,12 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 function bindTouch(id, prop) {
-  const el = $(id);
+  const elm = $(id);
   const on = e => { e.preventDefault(); if (prop === 'jump') tryJump(); else touch[prop] = true; };
   const off = e => { e.preventDefault(); if (prop !== 'jump') touch[prop] = false; };
-  el.addEventListener('touchstart', on, { passive: false }); el.addEventListener('touchend', off, { passive: false });
-  el.addEventListener('touchcancel', off, { passive: false });
-  el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+  elm.addEventListener('touchstart', on, { passive: false }); elm.addEventListener('touchend', off, { passive: false });
+  elm.addEventListener('touchcancel', off, { passive: false });
+  elm.addEventListener('mousedown', on); elm.addEventListener('mouseup', off); elm.addEventListener('mouseleave', off);
 }
 bindTouch('tLeft', 'left'); bindTouch('tRight', 'right'); bindTouch('tJump', 'jump');
 
@@ -402,9 +459,8 @@ $('winMapBtn').addEventListener('click', () => { sfx.click(); openMap('win'); })
 $('mapCloseBtn').addEventListener('click', () => { sfx.click(); closeMap(); });
 
 /* ---------- boot ---------- */
-['versionLabel', 'versionBadge', 'versionMenu'].forEach(id => { const el = $(id); if (el) el.textContent = 'v' + GAME_VERSION; });
+['versionLabel', 'versionBadge', 'versionMenu'].forEach(id => { const elm = $(id); if (elm) elm.textContent = 'v' + GAME_VERSION; });
 loadSave();
-fitCanvas();
 loadLevel(levelIdx);
 refreshMenu();
-draw(); loop();
+requestAnimationFrame(frame);
