@@ -25,5 +25,12 @@ python3 -m http.server 8080
 4. Deploy, then in the Pages project → **Custom domains** → add `tune.malsanka.com`.
 5. Cloudflare will create the DNS record automatically if the domain is on Cloudflare. Done — the game is live over HTTPS.
 
+## Versions & downgrading
+- Current version is in `VERSION` and shown in the game's footer.
+- Every update is documented in detail in `CHANGELOG.md`.
+- Every version is kept as a Git branch (`v1.0.0`, `v1.1.0`, …).
+  To downgrade: redeploy that version's branch in Cloudflare, or restore
+  its files onto `main`.
+
 ## License
 Original code and art © Charitha (malsanka.com). Not affiliated with Level Devil or its creators.

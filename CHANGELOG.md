@@ -1,0 +1,44 @@
+# Changelog — Tune Door Game
+
+Every update is versioned here in detail, newest first.
+Each version is also kept as a Git branch (`vX.Y.Z`) so the game can be
+**downgraded at any time**: redeploy any version branch in Cloudflare
+(Workers → tune-door-game → Settings → Build → branch), or ask Muse to
+restore that branch's files onto `main`.
+
+Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny tweaks.
+
+---
+
+## v1.1.0 — 2026-12-06
+**Bug fix + versioning system**
+
+- 🐛 **FIXED — Level 6 "Key? What Key?" was impossible to finish.**
+  The key platform (y=210) could not be reached from anywhere: the jump
+  physics allow ~124px rise / ~136px distance, but the platform needed a
+  ~160px gap jump from the spawn platform and a ~280px rise from the ground.
+  The key (and therefore the locked door) was unreachable.
+  - Key platform lowered: y 210 → 250, key moved to match.
+  - Added a step platform at [250, 340] so the key platform is a fair
+    90px-rise / 40px-gap jump.
+  - Added a return staircase on the left ([40, 400] and [150, 330]) so a
+    player who falls to the ground can climb back up and retry for the key
+    instead of being soft-locked into restarting.
+  - Verified every jump on the new route is within physics limits (≤90px rise).
+- 🏷️ Added the versioning system itself: `VERSION` file, this `CHANGELOG.md`,
+  an in-game version label (page footer, driven by `GAME_VERSION` in game.js),
+  and one Git branch per version for downgrades.
+
+## v1.0.0 — 2026-12-06
+**First release**
+
+- 10 troll levels: hidden spikes, crumbling floors, falling spike-blocks,
+  moving platforms, key + locked door levels, and a door that runs away
+  (Levels 5, 9, 10).
+- Player character with horns, coyote-time jumping, particle death effect,
+  death counter, level names.
+- Keyboard controls (arrows / A D / W / Space, R restart) + mobile touch buttons.
+- WebAudio sound effects (jump, death, key, door, trap) — no audio files.
+- Menu and win screens; Cloudflare Worker deployment at
+  tune-door-game.charitha13896000.workers.dev, custom domain tune.malsanka.com.
+- ⚠️ Known issue (fixed in v1.1.0): Level 6 key platform unreachable.

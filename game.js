@@ -1,4 +1,5 @@
 'use strict';
+const GAME_VERSION = '1.1.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
@@ -74,8 +75,9 @@ const LEVELS = [
     s: [[380, 490]], hs: [{ x: 520, y: 490, w: 60, tx: 480 }], cr: [], mv: [], fs: [] },
 
   { name: 'Key? What Key?',
-    spawn: [60, 200], door: [840, 424], key: [470, 168],
-    p: [[0, 260, 200, 20], [0, 490, 960, 50], [360, 210, 240, 20], [680, 350, 120, 20]],
+    spawn: [60, 200], door: [840, 424], key: [490, 205],
+    p: [[0, 260, 200, 20], [0, 490, 960, 50], [400, 250, 220, 20], [680, 350, 120, 20],
+        [40, 400, 100, 20], [150, 330, 90, 20], [250, 340, 110, 20]],
     s: [[240, 490], [300, 490]], hs: [], cr: [], mv: [], fs: [] },
 
   { name: 'Taxi Platform',
@@ -382,5 +384,7 @@ document.getElementById('againBtn').addEventListener('click', () => {
 document.getElementById('restartBtn').addEventListener('click', () => { if (playing) loadLevel(levelIdx); });
 document.getElementById('soundBtn').addEventListener('click', e => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊' : '🔇'; });
 
+const versionEl = document.getElementById('versionLabel');
+if (versionEl) versionEl.textContent = 'v' + GAME_VERSION;
 loadLevel(0);
 draw(); loop();
