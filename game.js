@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VERSION = '1.2.0';
+const GAME_VERSION = '1.2.1';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
@@ -384,7 +384,9 @@ document.getElementById('againBtn').addEventListener('click', () => {
 document.getElementById('restartBtn').addEventListener('click', () => { if (playing) loadLevel(levelIdx); });
 document.getElementById('soundBtn').addEventListener('click', e => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊' : '🔇'; });
 
-const versionEl = document.getElementById('versionLabel');
-if (versionEl) versionEl.textContent = 'v' + GAME_VERSION;
+['versionLabel', 'versionBadge', 'versionMenu'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.textContent = 'v' + GAME_VERSION;
+});
 loadLevel(0);
 draw(); loop();

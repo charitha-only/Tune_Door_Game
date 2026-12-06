@@ -10,6 +10,20 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.2.1 — 2026-12-06
+**Version must be visible in the game itself (user request)**
+
+- 🏷️ Version badge now shows in **three** places, all driven by the single
+  `GAME_VERSION` constant in game.js (they can never disagree):
+  1. Top HUD bar — orange badge next to "TUNE DOOR GAME", visible during play.
+  2. Menu screen — "Version v1.2.1" pill under the Play button.
+  3. Page footer (as added in v1.1.0).
+- No gameplay changes.
+- ⚠️ Ops note discovered with this release: the live Worker was deployed
+  once with **Wrangler** (2026-12-06 13:49 UTC), so GitHub pushes do NOT
+  auto-deploy. Each version must be published with `wrangler deploy`
+  (or by connecting Workers Builds Git integration in the dashboard).
+
 ## v1.2.0 — 2026-12-06
 **Domain change: tune.malsanka.com → games.malsanka.com**
 
