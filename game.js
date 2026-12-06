@@ -138,20 +138,22 @@ const HATS = [
 
 /* ---------- side-view movement sprites (v1.6.0) ----------
 /* Approved Movement V2 assets (~/workspace/character-design/pixel/movement-v2-side/):
-   side profile facing RIGHT, 22px-wide grids (Shorty 22 tall, Tall 28 tall).
+   side profile facing RIGHT, 22px-wide grids (Shorty 21 tall, Tall 28 tall).
    Per pose only the BODY runs are stored (rows at/below the built-in hat);
    the hat is a separate layer — the sprite's own side-view built-in hat
    (defHat, from the idle pose) by default, or the equipped store hat (also
-   a 22-wide grid) sitting on the head. Facing left uses the render flip. */
+   a 22-wide grid) sitting on the head. Facing left uses the render flip.
+   FIXED HEIGHT (user rule): buildPlayer normalizes EVERY character + hat
+   combination to exactly the hitbox height — skins never change height. */
 const SIDE = [
-  { name: 'Shorty', w: 22, h: 22, hatH: 5, defHat: [[5,1,11],[3,2,15],[2,3,17],[4,4,13]], poses: {
-      idle: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,11],[6,13,11],[6,14,10],[10,15,2],[14,15,2],[10,16,3],[10,17,4],[10,18,4],[10,19,4],[10,20,4],[10,21,4]],
-      run1: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[5,10,11],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[9,15,5],[8,16,2],[13,16,3],[7,17,2],[15,17,2],[4,18,4],[16,18,3],[3,19,2],[18,19,2],[19,20,2]],
-      run2: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,3],[10,16,3],[9,17,2],[12,17,2],[9,18,2],[12,18,2],[8,19,2],[12,19,2],[8,20,2],[11,20,2]],
-      run3: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,11],[6,11,12],[6,12,10],[17,12,3],[6,13,10],[19,13,2],[6,14,10],[8,15,2],[11,15,2],[5,16,4],[12,16,3],[4,17,2],[14,17,2],[2,18,3],[15,18,2],[16,19,2],[17,20,2],[18,21,2]],
-      run4: [[7,5,8],[7,6,8],[7,7,8],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,2],[14,15,2],[10,16,3],[10,17,3],[8,18,3],[12,18,2],[7,19,2],[13,19,2]],
-      jump: [[7,5,8],[17,5,2],[7,6,8],[16,6,2],[7,7,10],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,3],[9,16,2],[12,16,3],[9,17,2],[14,17,3],[10,18,2],[16,18,3],[11,19,2]],
-      fall: [[7,5,8],[16,5,2],[7,6,10],[7,7,9],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[6,14,10],[10,15,2],[9,16,4],[8,17,2],[12,17,2],[8,18,2],[12,18,2],[7,19,2],[13,19,2],[6,20,2],[13,20,2],[5,21,2],[14,21,2]]
+  { name: 'Shorty', w: 22, h: 21, hatH: 4, defHat: [[5,0,11],[3,1,15],[2,2,17],[4,3,13]], poses: {
+      idle: [[7,4,8],[7,5,8],[7,6,8],[6,7,10],[6,8,10],[6,9,10],[6,10,10],[6,11,11],[6,12,11],[6,13,10],[10,14,2],[14,14,2],[10,15,3],[10,16,4],[10,17,4],[10,18,4],[10,19,4],[10,20,4]],
+      run1: [[7,4,8],[7,5,8],[7,6,8],[6,7,10],[6,8,10],[5,9,11],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[9,14,5],[8,15,2],[13,15,3],[7,16,2],[15,16,2],[4,17,4],[16,17,3],[3,18,2],[18,18,2],[19,19,2]],
+      run2: [[7,4,8],[7,5,8],[7,6,8],[6,7,10],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[10,14,3],[10,15,3],[9,16,2],[12,16,2],[9,17,2],[12,17,2],[8,18,2],[12,18,2],[8,19,2],[11,19,2]],
+      run3: [[7,4,8],[7,5,8],[7,6,8],[6,7,10],[6,8,10],[6,9,11],[6,10,12],[6,11,10],[17,11,3],[6,12,10],[19,12,2],[6,13,10],[8,14,2],[11,14,2],[5,15,4],[12,15,3],[4,16,2],[14,16,2],[2,17,3],[15,17,2],[16,18,2],[17,19,2],[18,20,2]],
+      run4: [[7,4,8],[7,5,8],[7,6,8],[6,7,10],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[10,14,2],[14,14,2],[10,15,3],[10,16,3],[8,17,3],[12,17,2],[7,18,2],[13,18,2]],
+      jump: [[7,4,8],[17,4,2],[7,5,8],[16,5,2],[7,6,10],[6,7,10],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[10,14,3],[9,15,2],[12,15,3],[9,16,2],[14,16,3],[10,17,2],[16,17,3],[11,18,2]],
+      fall: [[7,4,8],[16,4,2],[7,5,10],[7,6,9],[6,7,10],[6,8,10],[6,9,10],[6,10,10],[6,11,10],[6,12,10],[6,13,10],[10,14,2],[9,15,4],[8,16,2],[12,16,2],[8,17,2],[12,17,2],[7,18,2],[13,18,2],[6,19,2],[13,19,2],[5,20,2],[14,20,2]]
     } },
   { name: 'Tall', w: 22, h: 28, hatH: 2, defHat: [[2,0,18],[2,1,18]], poses: {
       idle: [[8,2,6],[8,3,6],[8,4,6],[7,5,8],[7,6,8],[7,7,8],[7,8,8],[7,9,9],[7,10,9],[7,11,8],[10,12,2],[13,12,2],[10,13,2],[10,14,3],[10,15,3],[10,16,3],[10,17,4],[10,18,4],[10,19,4],[10,20,4],[10,21,4],[10,22,4],[10,23,4],[10,24,4],[10,25,4],[10,26,4]],
@@ -202,7 +204,7 @@ let doorBody = null, doorLock = null, doorStar = null, playerG = null, eyesG = n
 function drawRuns(parent, rects, unit, x0, y0) {
   rects.forEach(r => el('rect', { x: x0 + r[0] * unit, y: y0 + r[1] * unit, width: r[2] * unit, height: unit, fill: '#161616' }, parent));
 }
-let builtPose = null, runFrame = 0, bobY = 0;
+let builtPose = null, runFrame = 0, bobY = 0, playerSpriteH = 0;
 function poseFor() {
   if (!playing) return 'idle';
   if (!player.onGround) return player.vy < 0 ? 'jump' : 'fall';
@@ -215,14 +217,21 @@ function buildPlayer(pose) {
   builtPose = pose;
   gPlayer.innerHTML = '';
   playerG = el('g', {}, gPlayer);
-  const unit = Math.min(player.h / side.h, (player.w + 6) / side.w);
-  const x0 = (player.w - side.w * unit) / 2;
-  const y0 = player.h - side.h * unit;           /* sprite bottom stays on the hitbox bottom */
-  const headY = y0 + side.hatH * unit;            /* top of the head (grid row hatH) */
   const hat = equippedHat > 0 ? HATS[equippedHat - 1] : null;
-  if (hat) drawRuns(playerG, hat.rects, unit, x0 + (side.w - hat.w) * unit / 2, headY - hat.h * unit);
-  else drawRuns(playerG, side.defHat, unit, x0, y0);
-  drawRuns(playerG, side.poses[pose] || side.poses.idle, unit, x0, y0);
+  /* FIXED HEIGHT (user rule): the hat layer lives INSIDE the same total
+     height as the built-in hat — total grid rows = hat rows + body rows,
+     and the pixel unit is chosen so the total is ALWAYS exactly the
+     hitbox height (player.h), for every character and every hat. The
+     sprite is bottom-aligned to the hitbox; only its width varies. */
+  const hatRows = hat ? hat.h : side.hatH;
+  const totalRows = hatRows + (side.h - side.hatH);
+  const unit = player.h / totalRows;
+  playerSpriteH = totalRows * unit;
+  const x0 = (player.w - side.w * unit) / 2;
+  const bodyOff = (hatRows - side.hatH) * unit;
+  if (hat) drawRuns(playerG, hat.rects, unit, x0 + (side.w - hat.w) * unit / 2, 0);
+  else drawRuns(playerG, side.defHat, unit, x0, bodyOff);
+  drawRuns(playerG, side.poses[pose] || side.poses.idle, unit, x0, bodyOff);
   eyesG = null;
 }
 function buildScene() {
