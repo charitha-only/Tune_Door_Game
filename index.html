@@ -14,7 +14,7 @@
   <div id="wrap">
     <header id="hud">
       <div class="hud-left">🚪 <span id="levelLabel">Level 1</span></div>
-      <div class="hud-mid">TUNE DOOR GAME &nbsp;<span id="versionBadge" class="vbadge">v1.4.0</span></div>
+      <div class="hud-mid">TUNE DOOR GAME &nbsp;<span id="versionBadge" class="vbadge">v1.5.0</span></div>
       <div class="hud-right">💀 <span id="deathLabel">0</span>
         <button id="pauseBtn" title="Pause / resume (P)">⏸</button>
         <button id="mapBtn" title="Level map">🗺️</button>
@@ -47,9 +47,11 @@
         <button id="continueBtn" class="big-btn gold hidden">▶ &nbsp;CONTINUE</button>
         <button id="playBtn" class="big-btn">▶ &nbsp;1 PLAYER</button>
         <button id="menuMapBtn" class="big-btn dark">🗺️ &nbsp;LEVEL MAP</button>
+        <button id="menuStoreBtn" class="big-btn dark">🎩 &nbsp;HATS STORE</button>
+        <div class="char-select"><p class="char-title">CHOOSE YOUR CHARACTER</p><div id="charCards" class="char-cards"></div></div>
         <p class="controls">⬅️ ➡️ / A D — move &nbsp;•&nbsp; ⬆️ / W / SPACE — jump &nbsp;•&nbsp; P — pause &nbsp;•&nbsp; R — restart</p>
         <p class="levels-note">10 troll levels • Progress auto-saves in your browser</p>
-        <p class="version-note">Version <span id="versionMenu">v1.4.0</span></p>
+        <p class="version-note">Version <span id="versionMenu">v1.5.0</span></p>
       </div>
 
       <div id="pauseScreen" class="overlay hidden">
@@ -71,11 +73,22 @@
         <button id="mapCloseBtn" class="big-btn dark">✖ &nbsp;CLOSE</button>
       </div>
 
+      <div id="storeScreen" class="overlay hidden">
+        <h1 class="logo small">HATS STORE 🎩</h1>
+        <p class="tagline" id="storeNote"></p>
+        <div class="char-select"><p class="char-title">CHARACTER</p><div id="storeCharCards" class="char-cards"></div></div>
+        <div id="hatGrid"></div>
+        <button id="storeCloseBtn" class="big-btn dark">✖ &nbsp;CLOSE</button>
+      </div>
+
+      <div id="toast" class="hidden"></div>
+
       <div id="winScreen" class="overlay hidden">
         <h1 class="logo small">YOU ESCAPED! 🎉</h1>
         <p class="tagline" id="winStats"></p>
         <button id="againBtn" class="big-btn">↻ &nbsp;PLAY AGAIN</button>
         <button id="winMapBtn" class="big-btn dark">🗺️ &nbsp;LEVEL MAP</button>
+        <button id="winStoreBtn" class="big-btn dark">🎩 &nbsp;HATS STORE</button>
       </div>
 
       <div id="touch">
@@ -87,7 +100,7 @@
       </div>
     </div>
 
-    <footer id="foot">Made for <strong>games.malsanka.com</strong> • An original troll platformer inspired by the rage-door genre • Keyboard + touch supported • <strong id="versionLabel">v1.4.0</strong></footer>
+    <footer id="foot">Made for <strong>games.malsanka.com</strong> • An original troll platformer inspired by the rage-door genre • Keyboard + touch supported • <strong id="versionLabel">v1.5.0</strong></footer>
   </div>
 <script src="game.js" defer></script>
 </body>

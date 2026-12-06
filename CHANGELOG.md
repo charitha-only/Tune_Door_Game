@@ -10,6 +10,41 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.5.0 — 2026-12-06
+**Characters + Hats Store — 2 pixel characters, 12 level hats (user designs)**
+
+- 🧍 **2 launch characters, selectable** — the user's approved single-colour
+  black **pixel** designs, identity by silhouette shape only, drawn as SVG
+  rects (no image files, still sharp at any zoom, per the v1.4.0 rule):
+  1. **Shorty** — wavy hat, wide boxy body, one thin leg + one chunky boot.
+  2. **Tall** — wide flat hat, narrow boxy body, very long thin legs.
+  Pick yours on the main menu (or inside the Store); the choice renders
+  in-game and is saved in the browser save. The sprite is layered
+  (body-without-hat + hat layer), so hats swap the hat silhouette only.
+- 🎩 **Hats Store** (menu + win screen) — 12 level hats, each shown on your
+  selected character with its level label and state (🔒 locked with the
+  unlock condition, tap-to-equip when unlocked, ✓ equipped). A "Default
+  Hat" card always restores the character's own built-in hat.
+  L1 Flat Cap · L2 Beanie · L3 Cowboy · L4 Bowler · L5 Pirate · L6 Wizard ·
+  L7 Viking · L8 Knight · L9 Samurai · L10 Crown · L11 Dragon Crown ·
+  L12 Legendary Halo Crown.
+- 🔓 **Unlock mapping** (the game has 10 missions): **Hat N (1–10) unlocks
+  when mission N is completed**; **Hat 11** unlocks when **all 10 missions**
+  are completed; **Hat 12** unlocks when the game is **completed with under
+  30 total deaths** (your best completion is remembered). Every unlock pops
+  a toast message on level completion.
+- 🏴‍☠️ **Reward rule** (user's standing rule): finishing the **first 5
+  missions with fewer than 30 total deaths** shows the reward message
+  *"You earned the Level 5 Pirate Hat!"* — mission 5 unlocks that hat in
+  the normal mapping, the message celebrates earning it *cleanly*.
+- 💾 Save extended (`char`, `hat`, `bestWinDeaths`); older v1.x saves load
+  safely with defaults (Shorty, default hat). Equipped hat + character
+  persist across sessions. Starting a New Game resets progress/hats as
+  before (your best-finish record is kept).
+- 🎮 **Skins only** — physics, hitbox (28×38), levels and gameplay are
+  identical to v1.4.0; the new sprite flips with your facing direction.
+  Responsive layout, save/resume, pause and the level map are unchanged.
+
 ## v1.4.0 — 2026-12-06
 **Full SVG rebuild — no pixels at any zoom, faster loading (user request)**
 

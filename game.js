@@ -1,15 +1,17 @@
 'use strict';
-const GAME_VERSION = '1.4.0';
+const GAME_VERSION = '1.5.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
    crumbling floors, falling ceilings and a door that runs.
    v1.4.0: 100% SVG vector rendering — infinite zoom, no pixels,
    tiny file size, fast loading. Same physics as before.
+   v1.5.0: 2 selectable pixel characters + 12 level hats in a Hats
+   Store. Skins only — physics, hitbox and gameplay are unchanged.
    ============================================================ */
 const $ = id => document.getElementById(id);
 const levelLabel = $('levelLabel'), deathLabel = $('deathLabel');
-const menu = $('menu'), pauseScreen = $('pauseScreen'), mapScreen = $('mapScreen'), winScreen = $('winScreen');
+const menu = $('menu'), pauseScreen = $('pauseScreen'), mapScreen = $('mapScreen'), winScreen = $('winScreen'), storeScreen = $('storeScreen');
 const W = 960, H = 540;
 const SVGNS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent) {
@@ -104,16 +106,47 @@ const LEVELS = [
     fs: [{ x: 250, y: 40, tx: 210 }, { x: 830, y: 40, tx: 800 }] }
 ];
 
+/* ---------- characters & hats (v1.5.0) ----------
+/* Single-colour black PIXEL silhouettes, drawn as SVG rects (no image files,
+   sharp at any zoom — same rule as the v1.4.0 SVG rebuild). Rects are
+   [x, y, width] pixel runs taken from the approved design assets in
+   ~/workspace/character-design/pixel/. Identity is by SHAPE only. */
+const CHARACTERS = [
+  { name: 'Shorty', w: 18, totalH: 22, defHatH: 6, bodyH: 16, defHat: [[6,0,6],[4,1,10],[2,2,14],[1,3,16],[0,4,18],[3,5,12]], body: [[5,0,8],[5,1,8],[5,2,8],[1,3,16],[1,4,16],[1,5,16],[1,6,16],[1,7,16],[5,8,2],[13,8,2],[5,9,2],[13,9,2],[5,10,2],[13,10,2],[4,11,4],[13,11,2],[3,12,4],[13,12,2],[2,13,4],[13,13,4],[2,14,4],[1,15,6]] },
+  { name: 'Tall', w: 18, totalH: 24, defHatH: 2, bodyH: 22, defHat: [[0,0,18],[0,1,18]], body: [[6,0,6],[6,1,6],[6,2,6],[4,3,10],[4,4,10],[4,5,10],[4,6,10],[4,7,10],[4,8,10],[5,9,2],[11,9,2],[5,10,2],[11,10,2],[5,11,2],[11,11,2],[5,12,2],[11,12,2],[5,13,2],[11,13,2],[5,14,2],[11,14,2],[5,15,2],[11,15,2],[5,16,2],[11,16,2],[5,17,2],[11,17,2],[5,18,2],[11,18,2],[5,19,2],[11,19,2],[4,20,3],[11,20,3],[3,21,4],[11,21,4]] }
+];
+/* Hat N (1-10) unlocks when mission N is completed; Hat 11 when all 10
+   missions are completed; Hat 12 when the game is completed with under
+   30 total deaths (best completion). Hat 5 = the user's reward hat. */
+const HATS = [
+  { name: 'Flat Cap', w: 22, h: 5, rects: [[7,0,8],[5,1,12],[4,2,14],[2,3,18],[0,4,22]] },
+  { name: 'Beanie', w: 22, h: 6, rects: [[9,0,4],[6,1,10],[5,2,12],[4,3,14],[3,4,16],[2,5,18]] },
+  { name: 'Cowboy', w: 22, h: 8, rects: [[7,0,8],[6,1,10],[6,2,10],[5,3,12],[3,4,16],[1,5,20],[0,6,22],[0,7,2],[20,7,2]] },
+  { name: 'Bowler', w: 22, h: 6, rects: [[7,0,8],[6,1,10],[6,2,10],[6,3,10],[4,4,14],[1,5,20]] },
+  { name: 'Pirate', w: 22, h: 5, rects: [[0,0,4],[18,0,4],[0,1,5],[17,1,5],[1,2,20],[2,3,18],[2,4,18]] },
+  { name: 'Wizard', w: 22, h: 9, rects: [[10,0,2],[9,1,4],[9,2,4],[8,3,5],[8,4,4],[7,5,6],[7,6,6],[5,7,10],[3,8,16]] },
+  { name: 'Viking', w: 22, h: 6, rects: [[6,0,10],[5,1,12],[0,2,2],[5,2,12],[20,2,2],[0,3,3],[5,3,12],[19,3,3],[1,4,20],[4,5,14]] },
+  { name: 'Knight', w: 22, h: 8, rects: [[9,0,4],[8,1,6],[7,2,8],[6,3,10],[6,4,10],[6,5,10],[5,6,12],[5,7,12]] },
+  { name: 'Samurai', w: 22, h: 6, rects: [[2,0,3],[17,0,3],[3,1,3],[16,1,3],[4,2,3],[15,2,3],[5,3,12],[4,4,14],[3,5,16]] },
+  { name: 'Crown', w: 22, h: 6, rects: [[1,0,2],[8,0,2],[15,0,2],[1,1,2],[8,1,2],[15,1,2],[1,2,3],[8,2,2],[14,2,3],[1,3,18],[2,4,16],[2,5,16]] },
+  { name: 'Dragon Crown', w: 22, h: 6, rects: [[0,0,2],[5,0,2],[10,0,2],[15,0,2],[20,0,2],[0,1,2],[5,1,2],[10,1,2],[15,1,2],[20,1,2],[1,2,2],[5,2,2],[10,2,2],[15,2,2],[19,2,2],[1,3,20],[2,4,18],[2,5,18]] },
+  { name: 'Legendary Halo Crown', w: 22, h: 10, rects: [[4,0,16],[2,1,20],[2,2,2],[20,2,2],[4,3,16],[1,5,2],[7,5,2],[13,5,2],[19,5,2],[1,6,2],[7,6,2],[13,6,2],[19,6,2],[1,7,21],[2,8,20],[2,9,20]] }
+];
+
 /* ---------- save / resume (localStorage) ---------- */
 const SAVE_KEY = 'tuneDoorGameSaveV1';
 let levelIdx = 0, deaths = 0, unlocked = 0, completedGame = false;
+let selChar = 0, equippedHat = 0, bestWinDeaths = null;
 function saveGame() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: GAME_VERSION, level: levelIdx, deaths, unlocked, completedGame, soundOn })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: GAME_VERSION, level: levelIdx, deaths, unlocked, completedGame, soundOn, char: selChar, hat: equippedHat, bestWinDeaths })); } catch (e) {}
 }
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if (s) { levelIdx = s.level || 0; deaths = s.deaths || 0; unlocked = s.unlocked || 0; completedGame = !!s.completedGame; soundOn = s.soundOn !== false; }
+    if (s) { levelIdx = s.level || 0; deaths = s.deaths || 0; unlocked = s.unlocked || 0; completedGame = !!s.completedGame; soundOn = s.soundOn !== false;
+      selChar = (s.char === 1) ? 1 : 0;
+      equippedHat = (Number.isInteger(s.hat) && s.hat >= 0 && s.hat <= HATS.length) ? s.hat : 0;
+      bestWinDeaths = (typeof s.bestWinDeaths === 'number') ? s.bestWinDeaths : null; }
   } catch (e) {}
 }
 window.addEventListener('beforeunload', saveGame);
@@ -133,17 +166,23 @@ function spikePoints(x, y, count) {
   return pts.trim();
 }
 let doorBody = null, doorLock = null, doorStar = null, playerG = null, eyesG = null, keyG = null;
+function drawRuns(parent, rects, unit, x0, y0) {
+  rects.forEach(r => el('rect', { x: x0 + r[0] * unit, y: y0 + r[1] * unit, width: r[2] * unit, height: unit, fill: '#161616' }, parent));
+}
 function buildPlayer() {
   gPlayer.innerHTML = '';
   playerG = el('g', {}, gPlayer);
-  el('rect', { x: 0, y: 8, width: 28, height: 30, rx: 3, fill: '#161616' }, playerG);
-  el('polygon', { points: '2,10 -3,-4 10,6', fill: '#161616' }, playerG);
-  el('polygon', { points: '26,10 31,-4 18,6', fill: '#161616' }, playerG);
-  eyesG = el('g', {}, playerG);
-  el('rect', { x: 6, y: 16, width: 5, height: 7, fill: '#fff' }, eyesG);
-  el('rect', { x: 17, y: 16, width: 5, height: 7, fill: '#fff' }, eyesG);
-  el('rect', { x: 7.5, y: 18, width: 2.5, height: 3, fill: '#161616' }, eyesG);
-  el('rect', { x: 18.5, y: 18, width: 2.5, height: 3, fill: '#161616' }, eyesG);
+  const ch = CHARACTERS[selChar];
+  const unit = player.h / ch.totalH;              /* one pixel, sized so the default look fills the hitbox height */
+  const bodyTop = player.h - ch.bodyH * unit;      /* sprite bottom stays on the hitbox bottom */
+  const hat = equippedHat > 0 ? HATS[equippedHat - 1] : null;
+  const hatUnit = unit * ch.w / 22;                /* store hats were drawn on a 22-wide grid */
+  const hatH = hat ? hat.h * hatUnit : ch.defHatH * unit;
+  const hatX = (player.w - (hat ? hat.w * hatUnit : ch.w * unit)) / 2;
+  if (hat) drawRuns(playerG, hat.rects, hatUnit, hatX, bodyTop - hatH);
+  else drawRuns(playerG, ch.defHat, unit, (player.w - ch.w * unit) / 2, bodyTop - hatH);
+  drawRuns(playerG, ch.body, unit, (player.w - ch.w * unit) / 2, bodyTop);
+  eyesG = null;
 }
 function buildScene() {
   gWorld.innerHTML = ''; gDoor.innerHTML = ''; gKey.innerHTML = ''; gParticles.innerHTML = '';
@@ -225,7 +264,7 @@ function startAtLevel(i) {
   loadLevel(i); playing = true; paused = false; $('pauseBtn').textContent = '⏸';
   saveGame();
 }
-function newGame() { deaths = 0; unlocked = 0; completedGame = false; startAtLevel(0); }
+function newGame() { deaths = 0; unlocked = 0; completedGame = false; equippedHat = 0; startAtLevel(0); }
 function burst(x, y, color, n) {
   for (let i = 0; i < n; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 6, life: 30, c: color });
 }
@@ -234,18 +273,46 @@ function die() {
   burst(player.x + 14, player.y + 19, '#161616', 22);
   loadLevel(levelIdx); saveGame();
 }
+function hatUnlocked(n) {
+  if (n >= 1 && n <= 10) return unlocked >= n;
+  if (n === 11) return completedGame;
+  if (n === 12) return bestWinDeaths !== null && bestWinDeaths < 30;
+  return false;
+}
+let toastTimer = null;
+function showToast(msg, delay) {
+  const t = $('toast');
+  setTimeout(() => {
+    t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), 3400);
+  }, delay || 0);
+}
 function winLevel() {
   sfx.door();
+  const doneIdx = levelIdx;
+  const msgs = [];
+  /* mission N (1-10) completion unlocks Hat N */
+  const hatN = doneIdx + 1;
+  if (hatN <= 10 && !hatUnlocked(hatN)) {
+    if (hatN === 5 && deaths < 30) msgs.push('🏴\u200d☠️ Reward! You earned the Level 5 Pirate Hat! (First 5 missions finished with under 30 total deaths)');
+    else msgs.push('🎩 New hat unlocked: Level ' + hatN + ' ' + HATS[hatN - 1].name + ' Hat! Check the Hats Store.');
+  }
   unlocked = Math.max(unlocked, levelIdx + 1);
   levelIdx++;
   if (levelIdx >= LEVELS.length) {
+    const had11 = hatUnlocked(11), had12 = hatUnlocked(12);
     playing = false; completedGame = true; unlocked = LEVELS.length - 1; levelIdx = LEVELS.length - 1;
+    if (bestWinDeaths === null || deaths < bestWinDeaths) bestWinDeaths = deaths;
+    if (!had11) msgs.push('🎩 New hat unlocked: Level 11 Dragon Crown Hat! (All 10 missions completed)');
+    if (!had12 && bestWinDeaths !== null && bestWinDeaths < 30) msgs.push('🎩 New hat unlocked: Level 12 Legendary Halo Crown Hat! (Game completed with under 30 total deaths)');
     $('winStats').textContent = 'You finished all ' + LEVELS.length + ' levels with ' + deaths + ' deaths. The door respects you now. (A little.)';
     winScreen.classList.remove('hidden');
   } else {
     loadLevel(levelIdx);
   }
   saveGame(); refreshMenu();
+  msgs.forEach((m, i) => showToast(m, 350 + i * 3600));
 }
 
 /* ---------- pause ---------- */
@@ -256,7 +323,72 @@ function setPaused(p) {
   pauseScreen.classList.toggle('hidden', !paused);
   if (paused) saveGame();
 }
-function hideAllOverlays() { [menu, pauseScreen, mapScreen, winScreen].forEach(o => o.classList.add('hidden')); }
+function hideAllOverlays() { [menu, pauseScreen, mapScreen, winScreen, storeScreen].forEach(o => o.classList.add('hidden')); }
+
+/* ---------- character select + hats store ---------- */
+function pixelsSVG(chIdx, hatN, unitPx) {
+  const ch = CHARACTERS[chIdx];
+  const hat = hatN > 0 ? HATS[hatN - 1] : null;
+  const hatUnit = unitPx * ch.w / 22;
+  const hatH = hat ? hat.h * hatUnit : ch.defHatH * unitPx;
+  const wPx = ch.w * unitPx, hPx = ch.bodyH * unitPx + hatH;
+  let out = '<svg viewBox="0 0 ' + wPx + ' ' + hPx + '" width="' + wPx + '" height="' + hPx + '" shape-rendering="crispEdges" aria-hidden="true">';
+  const runs = (rects, u, x0, y0) => rects.forEach(r => { out += '<rect x="' + (x0 + r[0] * u) + '" y="' + (y0 + r[1] * u) + '" width="' + (r[2] * u) + '" height="' + u + '" fill="#161616"/>'; });
+  if (hat) runs(hat.rects, hatUnit, (wPx - hat.w * hatUnit) / 2, 0);
+  else runs(ch.defHat, unitPx, 0, 0);
+  runs(ch.body, unitPx, 0, hatH);
+  return out + '</svg>';
+}
+function charCardsHTML() {
+  return CHARACTERS.map((c, i) =>
+    '<button class="char-card' + (i === selChar ? ' selected' : '') + '" data-char="' + i + '">' +
+    pixelsSVG(i, equippedHat, 3) + '<span>' + c.name + (i === selChar ? ' ✓' : '') + '</span></button>').join('');
+}
+function refreshCharCards() {
+  [$('charCards'), $('storeCharCards')].forEach(box => {
+    if (!box) return;
+    box.innerHTML = charCardsHTML();
+    box.querySelectorAll('.char-card').forEach(b => b.addEventListener('click', () => {
+      selChar = parseInt(b.getAttribute('data-char'), 10) || 0;
+      sfx.click(); saveGame(); buildPlayer(); render(); refreshCharCards(); if (!$('storeScreen').classList.contains('hidden')) buildStore();
+    }));
+  });
+}
+function hatHint(n) {
+  if (n <= 10) return 'Complete mission ' + n;
+  if (n === 11) return 'Complete all 10 missions';
+  return 'Finish the game with under 30 total deaths';
+}
+let storeReturn = 'menu';
+function buildStore() {
+  $('storeNote').textContent = 'Hats unlock as you finish missions. Unlocked: ' +
+    HATS.filter((h, i) => hatUnlocked(i + 1)).length + ' of 12 • Deaths: ' + deaths +
+    (bestWinDeaths !== null ? ' • Best finish: ' + bestWinDeaths + ' deaths' : '');
+  refreshCharCards();
+  const grid = $('hatGrid'); grid.innerHTML = '';
+  const def = document.createElement('button');
+  def.className = 'hat-card' + (equippedHat === 0 ? ' equipped' : '');
+  def.innerHTML = pixelsSVG(selChar, 0, 3) + '<span class="hl">Default Hat</span><span class="hs">' + (equippedHat === 0 ? '✓ Equipped' : 'Tap to equip') + '</span>';
+  def.addEventListener('click', () => { equippedHat = 0; sfx.click(); saveGame(); buildPlayer(); render(); buildStore(); refreshCharCards(); });
+  grid.appendChild(def);
+  HATS.forEach((h, i) => {
+    const n = i + 1, un = hatUnlocked(n);
+    const card = document.createElement('button');
+    card.className = 'hat-card' + (!un ? ' locked' : '') + (equippedHat === n ? ' equipped' : '');
+    card.innerHTML = pixelsSVG(selChar, n, 3) +
+      '<span class="hl">Level ' + n + ' — ' + h.name + '</span>' +
+      '<span class="hs">' + (equippedHat === n ? '✓ Equipped' : un ? 'Tap to equip' : '🔒 ' + hatHint(n)) + '</span>';
+    if (un) card.addEventListener('click', () => { equippedHat = n; sfx.click(); saveGame(); buildPlayer(); render(); buildStore(); refreshCharCards(); });
+    grid.appendChild(card);
+  });
+}
+function openStore(from) { storeReturn = from; buildStore(); hideAllOverlays(); storeScreen.classList.remove('hidden'); }
+function closeStore() {
+  storeScreen.classList.add('hidden');
+  if (storeReturn === 'pause' && playing) pauseScreen.classList.remove('hidden');
+  else if (storeReturn === 'win') winScreen.classList.remove('hidden');
+  else if (!playing) { menu.classList.remove('hidden'); refreshMenu(); }
+}
 
 /* ---------- level map ---------- */
 let mapReturn = 'menu';
@@ -393,8 +525,7 @@ function render() {
     if (L.keyPos.taken) keyG.setAttribute('display', 'none');
     else { keyG.setAttribute('display', ''); keyG.setAttribute('transform', 'translate(' + L.keyPos.x + ',' + (L.keyPos.y + Math.sin(Date.now() / 300) * 4) + ')'); }
   }
-  playerG.setAttribute('transform', 'translate(' + player.x + ',' + player.y + ')');
-  eyesG.setAttribute('transform', 'translate(' + (player.face * 3) + ',0)');
+  playerG.setAttribute('transform', 'translate(' + player.x + ',' + player.y + ') scale(' + player.face + ',1) translate(' + (player.face < 0 ? -player.w : 0) + ',0)');
   /* particle pool */
   while (gParticles.childNodes.length < particles.length) el('rect', { width: 5, height: 5 }, gParticles);
   while (gParticles.childNodes.length > particles.length) gParticles.removeChild(gParticles.lastChild);
@@ -437,6 +568,7 @@ function refreshMenu() {
   if (hasSave) $('continueBtn').innerHTML = completedGame ? '▶ &nbsp;REPLAY — LEVEL MAP INSIDE' : '▶ &nbsp;CONTINUE — LEVEL ' + (levelIdx + 1);
   $('playBtn').innerHTML = hasSave ? '↻ &nbsp;NEW GAME' : '▶ &nbsp;1 PLAYER';
   $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  refreshCharCards();
 }
 $('playBtn').addEventListener('click', () => { sfx.click(); newGame(); });
 $('continueBtn').addEventListener('click', () => { sfx.click(); if (completedGame) openMap('menu'); else startAtLevel(levelIdx); });
@@ -457,6 +589,9 @@ $('menuMapBtn').addEventListener('click', () => { sfx.click(); openMap('menu'); 
 $('pauseMapBtn').addEventListener('click', () => { sfx.click(); openMap('pause'); });
 $('winMapBtn').addEventListener('click', () => { sfx.click(); openMap('win'); });
 $('mapCloseBtn').addEventListener('click', () => { sfx.click(); closeMap(); });
+$('menuStoreBtn').addEventListener('click', () => { sfx.click(); openStore('menu'); });
+$('winStoreBtn').addEventListener('click', () => { sfx.click(); openStore('win'); });
+$('storeCloseBtn').addEventListener('click', () => { sfx.click(); closeStore(); });
 
 /* ---------- boot ---------- */
 ['versionLabel', 'versionBadge', 'versionMenu'].forEach(id => { const elm = $(id); if (elm) elm.textContent = 'v' + GAME_VERSION; });
