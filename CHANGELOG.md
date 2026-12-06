@@ -23,6 +23,15 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
   - **Jump pose** while rising, **fall pose** while falling.
   - Facing flips horizontally when moving left; the last facing is kept
     when idle (same render flip as before).
+- 📏 **Fixed character height (user rule)** — a skin must never make the
+  character taller or shorter: every character + pose + hat combination
+  is normalized to exactly the same total sprite height (the 38 px hitbox
+  height), bottom-aligned. Tall hats (Wizard, Halo Crown) scale to fit
+  INSIDE that total — a hat replaces the built-in hat within the height,
+  it never adds on top. Shorty and Tall render at identical total height.
+- 🏃 **Movement animation is NEW in this version** — v1.5.x showed a
+  static front-view pose in-game; the run cycle / jump / fall animation
+  did not exist before v1.6.0.
 - 🎩 **Hats still layer on top** — the sprite is stored as body-below-the-hat
   + a separate hat layer, so an equipped store hat replaces the side-view
   sprite's built-in hat rows and sits on its head (slight per-character
