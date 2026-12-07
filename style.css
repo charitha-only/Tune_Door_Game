@@ -23,45 +23,59 @@ svg#game { width:100%; height:auto; display:block; background:#f7b733; border:4p
 .controls { margin-top:10px; color:#5b2c00; font-weight:700; font-size:clamp(11px, 3vw, 14px); }
 .levels-note { margin-top:2px; color:#7a1f1f; font-weight:700; font-size:clamp(11px, 3vw, 14px); }
 .version-note { margin-top:6px; color:#3a1c00; font-weight:800; font-size:14px; background:rgba(255,255,255,.35); padding:3px 14px; border-radius:20px; }
-/* level map */
-#mapPath { position:relative; width:min(680px, 92%); height:340px; margin:6px 0 10px; }
-.map-chapter { position:absolute; left:50%; transform:translateX(-50%); font-weight:900; letter-spacing:3px; font-size:14px; color:#7a1f1f; }
-#mapSvg { position:absolute; inset:0; width:100%; height:100%; }
-#mapNodes { position:absolute; inset:0; }
+/* level map (v1.9.0: slides chapter to chapter) */
+#mapNav { display:flex; align-items:center; justify-content:center; gap:14px; width:min(680px, 92%); }
+#mapChapterTitle { font-weight:900; letter-spacing:2px; font-size:clamp(13px, 3.4vw, 17px); color:#7a1f1f; min-width:min(320px, 58vw); }
+.map-arrow { width:48px; height:48px; flex:none; border-radius:50%; border:3px solid #2b1200; background:#161616; color:#ffd23f; font-size:19px; font-weight:900; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.4); }
+.map-arrow:disabled { opacity:.3; cursor:not-allowed; box-shadow:none; }
+#mapViewport { position:relative; width:min(680px, 92%); height:340px; margin:4px 0 2px; overflow:hidden; touch-action:pan-y; }
+#mapTrack { display:flex; height:100%; transition:transform .45s ease; will-change:transform; }
+.map-page { position:relative; flex:0 0 100%; height:100%; }
+.map-chapter { position:absolute; top:1%; left:50%; transform:translateX(-50%); font-weight:900; letter-spacing:3px; font-size:14px; color:#7a1f1f; }
+.map-svg { position:absolute; inset:0; width:100%; height:100%; }
+#mapDots { display:flex; gap:9px; justify-content:center; padding:5px 0 7px; }
+.map-dot { width:14px; height:14px; border-radius:50%; border:2px solid #2b1200; background:rgba(255,255,255,.45); cursor:pointer; padding:0; }
+.map-dot.active { background:#7a1f1f; transform:scale(1.25); }
 .map-node { position:absolute; transform:translate(-50%,-50%); width:52px; height:52px; border-radius:50%; border:3px solid #2b1200; background:#ffd23f; color:#2b1200; font-weight:900; font-size:18px; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.4); }
 .map-node small { display:block; font-size:12px; line-height:1; }
 .map-node.done { background:#8bc34a; }
 .map-node.current { background:#ff7043; animation:pulse 1s infinite alternate; }
 .map-node.locked { background:#9e9e9e; color:#555; cursor:not-allowed; box-shadow:none; }
 @keyframes pulse { from { transform:translate(-50%,-50%) scale(1); } to { transform:translate(-50%,-50%) scale(1.13); } }
-.map-node .nm { position:absolute; top:56px; left:50%; transform:translateX(-50%); width:110px; font-size:10.5px; font-weight:700; color:#3a1c00; line-height:1.15; }
-/* touch controls */
-#touch { display:none; justify-content:space-between; margin-top:10px; padding-bottom:env(safe-area-inset-bottom); }
-#touch button { width:clamp(56px, 15vw, 72px); height:clamp(56px, 15vw, 72px); border-radius:50%; border:3px solid #f5a623; background:#3a1c00; color:#ffd23f; font-size:24px; touch-action:none; user-select:none; -webkit-user-select:none; }
+.map-node .nm { position:absolute; top:56px; left:50%; transform:translateX(-50%); width:110px; font-size:10.5px; font-weight:700; color:#3a1c00; line-height:1.15; pointer-events:none; }
+/* touch controls (v1.9.0: #touch is a sibling BELOW #stage, never inside
+   it — inside the stage it got clipped/pushed off on real phones) */
+#touch { display:none; justify-content:space-between; align-items:center; width:100%; max-width:calc((100dvh - 190px) * 1.7778); margin:10px auto 0; padding-bottom:env(safe-area-inset-bottom); }
+#touch button { width:clamp(56px, 15vw, 72px); height:clamp(56px, 15vw, 72px); min-width:48px; min-height:48px; border-radius:50%; border:3px solid #f5a623; background:#3a1c00; color:#ffd23f; font-size:24px; touch-action:none; user-select:none; -webkit-user-select:none; }
 .t-group { display:flex; gap:12px; }
 @media (pointer:coarse), (any-pointer:coarse) { #touch { display:flex; } }
 html.has-touch #touch { display:flex; } /* JS fallback when media queries miss a touch device (v1.6.0) */
-/* Fullscreen (v1.6.0 fix): fullscreen now covers the whole page, so the HUD
-   buttons and touch controls stay visible. The wrap becomes a flex column:
-   HUD on top, stage flexes into the remaining height, touch row at the
-   bottom — nothing can be pushed off-screen. */
-:fullscreen #wrap, html:fullscreen #wrap { max-width:none; width:100%; height:100%; display:flex; flex-direction:column; background:#1a0b00; }
-:fullscreen #hud { flex:none; width:100%; }
-:fullscreen #stage { flex:1 1 auto; min-height:0; width:100%; max-width:none; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }
-:fullscreen svg#game { flex:1 1 auto; min-height:0; height:100%; width:auto; max-width:100%; }
-:fullscreen #touch { flex:none; width:100%; }
+/* Fullscreen + landscape phones (v1.9.0, user's exact spec): the wrap is
+   a full-viewport grid — compact HUD row on TOP (options always visible),
+   the game raised into the flexible middle (16:9, never overflowing),
+   and the touch buttons in a solid BLACK BAR fixed at the BOTTOM.
+   Explicit 100dvh grid rows, no calc() height budgets, no page scroll. */
+:fullscreen #wrap, html:fullscreen #wrap { max-width:none; width:100%; height:100dvh; padding:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:#000; }
+:fullscreen #hud { width:100%; padding:4px 10px; flex-wrap:nowrap; }
+:fullscreen #stage { min-height:0; height:100%; width:100%; max-width:none; display:flex; align-items:center; justify-content:center; }
+:fullscreen svg#game { flex:none; height:100%; width:auto; max-width:100%; }
+:fullscreen #touch { width:100%; max-width:none; margin:0; background:#000; padding:6px max(12px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 :fullscreen #foot { display:none; }
-/* Landscape phones (v1.6.0 fix): short screens — shrink HUD/footer and the
-   stage height reserve so HUD + stage + touch controls all fit in 100dvh
-   without scrolling or falling below the fold. */
-@media (orientation:landscape) and (max-height:520px) {
-  #wrap { padding:4px; }
-  #hud { padding:2px 4px; font-size:13px; }
-  #hud button { min-height:30px; padding:1px 7px; }
+@media (orientation:landscape) and (max-height:600px) {
+  html, body { height:100dvh; overflow:hidden; }
+  #wrap { max-width:none; width:100%; height:100dvh; margin:0; padding:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:#000; }
+  #hud { width:100%; padding:3px 10px; font-size:13px; flex-wrap:nowrap; background:#1a0b00; }
+  #hud button { min-height:34px; min-width:38px; padding:1px 7px; }
+  #stage { min-height:0; height:100%; width:100%; max-width:none; display:flex; align-items:center; justify-content:center; }
+  svg#game { flex:none; height:100%; width:auto; max-width:100%; border-width:2px; }
+  #touch { width:100%; max-width:none; margin:0; background:#000; padding:6px max(12px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  #touch button { width:56px; height:52px; border-radius:14px; font-size:21px; }
   #foot { display:none; }
-  #stage { max-width:calc((100dvh - 118px) * 1.7778); }
-  #touch { margin-top:4px; }
-  #touch button { width:48px; height:48px; font-size:20px; }
+  .overlay { padding:8px; gap:5px; }
+  #mapViewport { height:min(300px, 62dvh); }
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:760px) {
+  .hud-mid { display:none; } /* keep level label + option buttons visible */
 }
 @media (max-width:480px) {
   #wrap { padding:6px; }
@@ -69,7 +83,7 @@ html.has-touch #touch { display:flex; } /* JS fallback when media queries miss a
   .hud-mid { display:none; }
   #stage { max-width:100%; }
   .map-node { width:44px; height:44px; font-size:15px; }
-  #mapPath { height:310px; }
+  #mapViewport { height:300px; }
 }
 @media (min-width:481px) and (max-width:1024px) { /* tablets / iPad */
   #wrap { max-width:96vw; }

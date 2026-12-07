@@ -6,15 +6,15 @@
 <title>Tune Door Game — The Door Is Lying</title>
 <meta name="description" content="Tune Door Game: a rage troll platformer for the browser. Reach the door... if the door lets you. Play free at games.malsanka.com">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23f5a623'/><rect x='34' y='18' width='32' height='64' rx='4' fill='%232b1200'/><circle cx='60' cy='52' r='4' fill='%23ffd23f'/></svg>">
-<link rel="preload" href="style.css?v=1.8.0" as="style">
-<link rel="preload" href="game.js?v=1.8.0" as="script">
-<link rel="stylesheet" href="style.css?v=1.8.0">
+<link rel="preload" href="style.css?v=1.9.0" as="style">
+<link rel="preload" href="game.js?v=1.9.0" as="script">
+<link rel="stylesheet" href="style.css?v=1.9.0">
 </head>
 <body>
   <div id="wrap">
     <header id="hud">
       <div class="hud-left">🚪 <span id="levelLabel">Level 1</span></div>
-      <div class="hud-mid">TUNE DOOR GAME &nbsp;<span id="versionBadge" class="vbadge">v1.8.0</span></div>
+      <div class="hud-mid">TUNE DOOR GAME &nbsp;<span id="versionBadge" class="vbadge">v1.9.0</span></div>
       <div class="hud-right">💀 <span id="deathLabel">0</span>
         <button id="pauseBtn" title="Pause / resume (P)">⏸</button>
         <button id="mapBtn" title="Level map">🗺️</button>
@@ -51,8 +51,8 @@
         <button id="menuStoreBtn" class="big-btn dark">🎩 &nbsp;HATS STORE</button>
         <div class="char-select"><p class="char-title">CHOOSE YOUR CHARACTER</p><div id="charCards" class="char-cards"></div></div>
         <p class="controls">⬅️ ➡️ / A D — move &nbsp;•&nbsp; ⬆️ / W / SPACE — jump &nbsp;•&nbsp; P — pause &nbsp;•&nbsp; R — restart</p>
-        <p class="levels-note">16 troll levels • Progress auto-saves in your browser</p>
-        <p class="version-note">Version <span id="versionMenu">v1.8.0</span></p>
+        <p class="levels-note">21 troll levels • Chapter 1 (10 missions) + Chapter 2 (11 missions) • Progress auto-saves</p>
+        <p class="version-note">Version <span id="versionMenu">v1.9.0</span></p>
       </div>
 
       <div id="pauseScreen" class="overlay hidden">
@@ -67,10 +67,15 @@
       <div id="mapScreen" class="overlay hidden">
         <h1 class="logo small">LEVEL MAP 🗺️</h1>
         <p class="tagline" id="mapNote">Pick any mission you've already unlocked.</p>
-        <div id="mapPath">
-          <svg id="mapSvg" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline id="mapLine" points="" fill="none" stroke="#7a1f1f" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.65"/></svg>
-          <div id="mapNodes"></div>
+        <div id="mapNav">
+          <button id="mapPrevBtn" class="map-arrow" title="Previous chapter">◀</button>
+          <div id="mapChapterTitle">CHAPTER 1</div>
+          <button id="mapNextBtn" class="map-arrow" title="Next chapter">▶</button>
         </div>
+        <div id="mapViewport">
+          <div id="mapTrack"></div>
+        </div>
+        <div id="mapDots"></div>
         <button id="mapCloseBtn" class="big-btn dark">✖ &nbsp;CLOSE</button>
       </div>
 
@@ -92,17 +97,18 @@
         <button id="winStoreBtn" class="big-btn dark">🎩 &nbsp;HATS STORE</button>
       </div>
 
-      <div id="touch">
-        <div class="t-group">
-          <button id="tLeft">◀</button>
-          <button id="tRight">▶</button>
-        </div>
-        <button id="tJump">⬆</button>
-      </div>
     </div>
 
-    <footer id="foot">Made for <strong>games.malsanka.com</strong> • An original troll platformer inspired by the rage-door genre • Keyboard + touch supported • <strong id="versionLabel">v1.8.0</strong></footer>
+    <div id="touch">
+      <div class="t-group">
+        <button id="tLeft">◀</button>
+        <button id="tRight">▶</button>
+      </div>
+      <button id="tJump">⬆</button>
+    </div>
+
+    <footer id="foot">Made for <strong>games.malsanka.com</strong> • An original troll platformer inspired by the rage-door genre • Keyboard + touch supported • <strong id="versionLabel">v1.9.0</strong></footer>
   </div>
-<script src="game.js?v=1.8.0" defer></script>
+<script src="game.js?v=1.9.0" defer></script>
 </body>
 </html>

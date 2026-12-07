@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VERSION = '1.8.0';
+const GAME_VERSION = '1.9.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
@@ -18,6 +18,11 @@ const GAME_VERSION = '1.8.0';
    v1.8.0: Chapter 2 Missions 14–16 — longer trap chains, narrower
    safe plates, trap + mover + falling-block combinations. Same
    mechanics, harder timing (chapters/levels keep escalating).
+   v1.9.0: chapters GROW (+1 mission each: Ch.1 = 10, Ch.2 = 11,
+   Ch.3 = 12 …), Chapter 2 completed with Missions 17–21, the level
+   map SLIDES chapter-to-chapter, a real-phone landscape layout
+   (HUD top / game middle / black touch bar bottom), and richer
+   layered WebAudio sound.
    ============================================================ */
 const $ = id => document.getElementById(id);
 const levelLabel = $('levelLabel'), deathLabel = $('deathLabel');
@@ -38,31 +43,106 @@ function el(tag, attrs, parent) {
   $('hills').setAttribute('d', d);
 })();
 
-/* ---------- tiny sound (WebAudio, no files needed) ---------- */
-let audioCtx = null, soundOn = true;
-function beep(freq, dur, type, vol, slide) {
-  if (!soundOn) return;
+/* ---------- sound (WebAudio, no files needed) ---------- */
+/* v1.9.0: richer layered SFX — every sound is built from oscillators +
+   filtered noise through a master gain and a compressor (nothing clips
+   or turns harsh), with a short feedback-delay "room" mixed quietly
+   underneath for depth. No music track: effects only. The mute toggle
+   (soundOn) gates everything and persists in the save. */
+let audioCtx = null, soundOn = true, masterGain = null, echoSend = null, noiseBuf = null;
+function ensureAudio() {
+  if (!soundOn) return null;
   try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type || 'square'; o.frequency.value = freq;
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, audioCtx.currentTime + dur);
-    g.gain.value = vol || 0.05;
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 8;
+      comp.attack.value = 0.003; comp.release.value = 0.18;
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.85;
+      masterGain.connect(comp); comp.connect(audioCtx.destination);
+      /* quiet echo room: delay -> feedback -> lowpass -> master */
+      const delay = audioCtx.createDelay(0.5); delay.delayTime.value = 0.09;
+      const fb = audioCtx.createGain(); fb.gain.value = 0.25;
+      const damp = audioCtx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 2200;
+      const wet = audioCtx.createGain(); wet.gain.value = 0.12;
+      echoSend = audioCtx.createGain(); echoSend.gain.value = 1;
+      echoSend.connect(delay); delay.connect(damp); damp.connect(fb); fb.connect(delay);
+      damp.connect(wet); wet.connect(masterGain);
+      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+    return audioCtx;
+  } catch (e) { return null; }
+}
+function tone(freq, dur, type, vol, slide, delaySec) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  try {
+    const t0 = ctx.currentTime + (delaySec || 0);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(masterGain); g.connect(echoSend);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch (e) { /* sound is optional */ }
+}
+function noiseHit(dur, vol, filterType, freq, delaySec) {
+  const ctx = ensureAudio(); if (!ctx || !noiseBuf) return;
+  try {
+    const t0 = ctx.currentTime + (delaySec || 0);
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = filterType || 'lowpass'; f.frequency.value = freq || 800;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol || 0.05, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(masterGain); g.connect(echoSend);
+    src.start(t0); src.stop(t0 + dur + 0.05);
   } catch (e) { /* sound is optional */ }
 }
 const sfx = {
-  jump: () => beep(300, 0.12, 'square', 0.04, 620),
-  die:  () => beep(320, 0.3, 'sawtooth', 0.06, 60),
-  key:  () => { beep(880, 0.09, 'square', 0.05); setTimeout(() => beep(1320, 0.14, 'square', 0.05), 80); },
-  door: () => { beep(523, 0.1, 'square', 0.05); setTimeout(() => beep(784, 0.1, 'square', 0.05), 100); setTimeout(() => beep(1046, 0.2, 'square', 0.05), 200); },
-  trap: () => beep(140, 0.15, 'sawtooth', 0.05, 90),
-  click:() => beep(600, 0.05, 'square', 0.03)
+  jump:  () => { tone(280, 0.16, 'sine', 0.09, 640); tone(560, 0.1, 'triangle', 0.03, 980); noiseHit(0.08, 0.012, 'highpass', 1800); },
+  land:  () => { tone(120, 0.1, 'sine', 0.07, 55); noiseHit(0.07, 0.025, 'lowpass', 500); },
+  die:   () => { tone(340, 0.35, 'sawtooth', 0.07, 55); tone(170, 0.35, 'square', 0.04, 40); noiseHit(0.22, 0.05, 'bandpass', 900); },
+  key:   () => { tone(880, 0.12, 'triangle', 0.08); tone(1318, 0.18, 'triangle', 0.08, null, 0.08); tone(1760, 0.22, 'sine', 0.04, null, 0.16); },
+  unlock:() => { noiseHit(0.05, 0.05, 'highpass', 2500, 0.28); tone(392, 0.1, 'square', 0.04, null, 0.32); tone(587, 0.16, 'triangle', 0.07, null, 0.4); },
+  door:  () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.08, null, i * 0.09)); noiseHit(0.3, 0.015, 'highpass', 4000, 0.1); },
+  win:   () => { [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone(f, 0.32, 'triangle', 0.09, null, i * 0.13)); tone(262, 0.9, 'sine', 0.05, null, 0.1); noiseHit(0.6, 0.02, 'highpass', 5000, 0.2); },
+  warn:  () => { tone(1500, 0.045, 'square', 0.025); tone(1500, 0.045, 'square', 0.025, null, 0.09); noiseHit(0.04, 0.02, 'highpass', 3000); },
+  trap:  () => { noiseHit(0.14, 0.09, 'bandpass', 1600); tone(150, 0.18, 'sawtooth', 0.06, 70); tone(2200, 0.08, 'square', 0.02, 900); },
+  crumble:() => { noiseHit(0.25, 0.06, 'lowpass', 700); tone(90, 0.2, 'sine', 0.05, 45, 0.03); },
+  shift: () => { noiseHit(0.22, 0.04, 'bandpass', 600); tone(200, 0.22, 'sawtooth', 0.035, 420); },
+  click: () => { tone(660, 0.06, 'triangle', 0.05); noiseHit(0.03, 0.015, 'highpass', 3000); },
+  equip: () => { tone(740, 0.09, 'triangle', 0.07); tone(1108, 0.16, 'triangle', 0.07, null, 0.07); }
 };
 
-/* ---------- level data (unchanged) ---------- */
+/* ---------- chapters (v1.9.0: sizes INCREASE by 1) ---------- */
+/* Chapter N has 9 + N missions: Ch.1 = 10 (Missions 1–10),
+   Ch.2 = 11 (11–21), Ch.3 = 12 (22–33), Ch.4 = 13 (34–46), …
+   This replaces the old ceil(mission / 10) rule everywhere. */
+function chapterSize(chap) { return 9 + chap; }
+function chapterStart(chap) { /* first mission number (1-based) of a chapter */
+  let start = 1;
+  for (let c = 1; c < chap; c++) start += chapterSize(c);
+  return start;
+}
+function chapterRange(chap) {
+  const start = chapterStart(chap);
+  return { start, end: start + chapterSize(chap) - 1 };
+}
+function chapterOfMission(mission) { /* mission is 1-based */
+  let chap = 1, start = 1;
+  while (mission >= start + chapterSize(chap)) { start += chapterSize(chap); chap++; }
+  return chap;
+}
+function chaptersWithLevels() { return chapterOfMission(LEVELS.length); }
+
+/* ---------- level data ---------- */
 const LEVELS = [
   { name: 'Just a Door… Right?',
     spawn: [60, 440], door: [830, 424],
@@ -114,7 +194,7 @@ const LEVELS = [
     hs: [{ x: 90, y: 490, w: 50, tx: 70 }, { x: 760, y: 490, w: 50, tx: 720 }],
     cr: [], mv: [{ x: 60, y: 300, w: 100, h: 18, axis: 'y', range: 90, speed: 2 }],
     fs: [{ x: 250, y: 40, tx: 210 }, { x: 830, y: 40, tx: 800 }] },
-  /* ---------- CHAPTER 2 (Missions 11–20; 11–13 in v1.7.0, 14–16 in v1.8.0) ----------
+  /* ---------- CHAPTER 2 (Missions 11–21, 11 missions; 11–13 v1.7.0, 14–16 v1.8.0, 17–21 v1.9.0) ----------
      New trap: spike blocks (`tr`) — floor blocks with holes on top.
      Stand on one ~0.35 s and it warns (spike tips peek), then the
      spikes POP out for ~0.85 s. Keep moving. `p` entries may carry a
@@ -170,7 +250,62 @@ const LEVELS = [
     s: [], hs: [{ x: 845, y: 490, w: 45, tx: 810 }], cr: [], mv: [], fs: [],
     tr: [{ x: 135, y: 490, w: 125, mat: 'wood' }, { x: 275, y: 490, w: 135, mat: 'stone' },
          { x: 425, y: 490, w: 135, mat: 'metal' }, { x: 575, y: 490, w: 125, mat: 'wood' },
-         { x: 700, y: 490, w: 130, mat: 'stone' }] }
+         { x: 700, y: 490, w: 130, mat: 'stone' }] },
+  /* ---------- v1.9.0: Missions 17–21 complete Chapter 2 (11 missions).
+     Same traps, longer chains and tighter combinations each mission;
+     Mission 21 is the Chapter 2 exam. All jumps physics-checked. ---------- */
+  /* Mission 17: five trap chains with 15 px plates, the key on a
+     platform over the middle Stone trap, a falling block late. */
+  { name: 'The Long Floor',
+    spawn: [40, 440], door: [890, 424], key: [475, 338],
+    p: [[0, 490, 120, 50], [240, 490, 15, 50], [385, 490, 15, 50], [530, 490, 15, 50],
+        [675, 490, 15, 50], [820, 490, 140, 50], [430, 375, 110, 20]],
+    s: [], hs: [], cr: [], mv: [],
+    fs: [{ x: 760, y: 60, tx: 715 }],
+    tr: [{ x: 120, y: 490, w: 120, mat: 'dirt' }, { x: 255, y: 490, w: 130, mat: 'metal' },
+         { x: 400, y: 490, w: 130, mat: 'stone' }, { x: 545, y: 490, w: 130, mat: 'wood' },
+         { x: 690, y: 490, w: 130, mat: 'metal' }] },
+  /* Mission 18: SAFE look-alikes are the only rest spots — read the
+     holes. Key above the safe Wood block; ambush before the door. */
+  { name: 'Safe Is a Lie',
+    spawn: [50, 440], door: [880, 424], key: [530, 338],
+    p: [[0, 490, 170, 50], [290, 490, 90, 50, 'stone'], [500, 490, 80, 50, 'wood'],
+        [720, 490, 240, 50], [485, 375, 100, 20], [640, 360, 100, 20]],
+    s: [], hs: [{ x: 765, y: 490, w: 45, tx: 730 }], cr: [], mv: [], fs: [],
+    tr: [{ x: 170, y: 490, w: 120, mat: 'wood' }, { x: 380, y: 490, w: 120, mat: 'stone' },
+         { x: 580, y: 490, w: 140, mat: 'metal' }] },
+  /* Mission 19: a mover ride over a trap sea to a high key platform,
+     crumbling rest steps, two falling blocks. */
+  { name: 'Bridge of Teeth',
+    spawn: [50, 440], door: [880, 424], key: [485, 263],
+    p: [[0, 490, 160, 50], [760, 490, 200, 50], [450, 300, 100, 20]],
+    s: [], hs: [], cr: [[300, 470, 80, 20], [600, 470, 80, 20]],
+    mv: [{ x: 440, y: 395, w: 110, h: 18, axis: 'x', range: 120, speed: 1.9 }],
+    fs: [{ x: 250, y: 60, tx: 210 }, { x: 700, y: 60, tx: 660 }],
+    tr: [{ x: 160, y: 490, w: 150, mat: 'metal' }, { x: 310, y: 490, w: 150, mat: 'stone' },
+         { x: 460, y: 490, w: 150, mat: 'wood' }, { x: 610, y: 490, w: 150, mat: 'metal' }] },
+  /* Mission 20: the door runs away again — over trap floors. Key over
+     a trap, safe look-alike rest, hidden spikes guard the new spot. */
+  { name: 'The Door Is Guarded',
+    spawn: [40, 440], door: [700, 424], doorShift: { toX: 875, times: 1 }, key: [370, 450],
+    p: [[0, 490, 140, 50], [520, 490, 90, 50, 'stone'], [740, 490, 220, 50], [300, 375, 110, 20]],
+    s: [], hs: [{ x: 795, y: 490, w: 45, tx: 760 }], cr: [], mv: [],
+    fs: [{ x: 620, y: 60, tx: 575 }],
+    tr: [{ x: 140, y: 490, w: 130, mat: 'dirt' }, { x: 270, y: 490, w: 130, mat: 'wood' },
+         { x: 400, y: 490, w: 120, mat: 'metal' }, { x: 610, y: 490, w: 130, mat: 'stone' }] },
+  /* Mission 21 — CHAPTER 2 EXAM: six traps, 15 px plates, one safe
+     look-alike, key over the Stone trap, a mover over the final trap
+     floor, hidden spikes before the door. Hardest yet, still fair. */
+  { name: 'Crown of Spikes',
+    spawn: [40, 440], door: [890, 424], key: [465, 338],
+    p: [[0, 490, 110, 50], [230, 490, 15, 50], [365, 490, 15, 50], [500, 490, 15, 50],
+        [640, 490, 60, 50, 'stone'], [820, 490, 140, 50], [420, 375, 110, 20]],
+    s: [], hs: [{ x: 845, y: 490, w: 40, tx: 800 }], cr: [],
+    mv: [{ x: 695, y: 395, w: 105, h: 18, axis: 'x', range: 60, speed: 2.0 }],
+    fs: [{ x: 300, y: 60, tx: 260 }],
+    tr: [{ x: 110, y: 490, w: 120, mat: 'dirt' }, { x: 245, y: 490, w: 120, mat: 'metal' },
+         { x: 380, y: 490, w: 120, mat: 'stone' }, { x: 515, y: 490, w: 125, mat: 'wood' },
+         { x: 700, y: 490, w: 120, mat: 'metal' }] }
 ];
 
 /* ---------- characters & hats (v1.5.0) ----------
@@ -183,7 +318,7 @@ const CHARACTERS = [
   { name: 'Tall', w: 18, totalH: 24, defHatH: 2, bodyH: 22, defHat: [[0,0,18],[0,1,18]], body: [[6,0,6],[6,1,6],[6,2,6],[4,3,10],[4,4,10],[4,5,10],[4,6,10],[4,7,10],[4,8,10],[5,9,2],[11,9,2],[5,10,2],[11,10,2],[5,11,2],[11,11,2],[5,12,2],[11,12,2],[5,13,2],[11,13,2],[5,14,2],[11,14,2],[5,15,2],[11,15,2],[5,16,2],[11,16,2],[5,17,2],[11,17,2],[5,18,2],[11,18,2],[5,19,2],[11,19,2],[4,20,3],[11,20,3],[3,21,4],[11,21,4]] }
 ];
 /* Hat N (1-10) unlocks when mission N is completed; Hat 11 when all
-   missions are completed (13 since v1.7.0 / Chapter 2); Hat 12 when the
+   missions are completed (21 since v1.9.0 / Chapter 2 done); Hat 12 when the
    game is completed with under 30 total deaths (best completion).
    Hat 5 = the user's reward hat. */
 const HATS = [
@@ -250,7 +385,7 @@ function loadSave() {
       /* Anyone who ever finished the game (any version) keeps Hat 11/12 —
          hats are never revoked. */
       beatGameOnce = !!s.beatGameOnce || !!s.completedGame;
-      /* Growth migration (v1.7.0: 10→13 missions, v1.8.0: 13→16): a save
+      /* Growth migration (10→13→16→21 missions across versions): a save
          that had "completed" a shorter version of the game re-opens as
          in-progress at the first new mission, keeping deaths, characters,
          hats (never revoked) and best finish. */
@@ -280,7 +415,7 @@ function spikePoints(x, y, count) {
 let doorBody = null, doorLock = null, doorStar = null, playerG = null, eyesG = null, keyG = null;
 
 /* ---------- chapter themes (v1.7.0) ----------
-/* Chapter 1 (Missions 1–10): the original day look. Chapter 2 (11+):
+/* Chapter 1 (Missions 1–10): the original day look. Chapter 2 (11–21):
    underground cave — indigo→plum sky, stalactites, cave pillars,
    glowing purple crystals, darker plum-brown platforms (same orange
    top edge). Only the backdrop + platform colours change; geometry,
@@ -449,7 +584,7 @@ let gDoorEl = null;
 /* ---------- level flow ---------- */
 function loadLevel(i) {
   const d = LEVELS[i];
-  applyTheme(Math.ceil((i + 1) / 10));
+  applyTheme(chapterOfMission(i + 1));
   L = {
     name: d.name,
     platforms: d.p.map(a => ({ x: a[0], y: a[1], w: a[2], h: a[3], style: a[4] || null })),
@@ -469,7 +604,7 @@ function loadLevel(i) {
   player.x = d.spawn[0]; player.y = d.spawn[1]; player.vx = 0; player.vy = 0;
   particles = [];
   buildScene();
-  levelLabel.textContent = 'Chapter ' + Math.ceil((i + 1) / 10) + ' · Mission ' + (i + 1) + ' — ' + d.name;
+  levelLabel.textContent = 'Chapter ' + chapterOfMission(i + 1) + ' · Mission ' + (i + 1) + ' — ' + d.name;
   deathLabel.textContent = deaths;
   render();
 }
@@ -504,7 +639,7 @@ function showToast(msg, delay) {
   }, delay || 0);
 }
 function winLevel() {
-  sfx.door();
+  if (levelIdx >= LEVELS.length - 1) sfx.win(); else sfx.door();
   const doneIdx = levelIdx;
   const msgs = [];
   /* mission N (1-10) completion unlocks Hat N */
@@ -521,7 +656,8 @@ function winLevel() {
     if (bestWinDeaths === null || deaths < bestWinDeaths) bestWinDeaths = deaths;
     if (!had11) msgs.push('🎩 New hat unlocked: Level 11 Dragon Crown Hat! (All ' + LEVELS.length + ' missions completed)');
     if (!had12 && bestWinDeaths !== null && bestWinDeaths < 30) msgs.push('🎩 New hat unlocked: Level 12 Legendary Halo Crown Hat! (Game completed with under 30 total deaths)');
-    $('winStats').textContent = 'You finished all ' + LEVELS.length + ' levels with ' + deaths + ' deaths. The door respects you now. (A little.) Chapter 2 continues in the next update…';
+    const doneChap = chapterOfMission(LEVELS.length);
+    $('winStats').textContent = 'You finished all ' + LEVELS.length + ' levels with ' + deaths + ' deaths. The door respects you now. (A little.) Chapter ' + doneChap + ' complete! Chapter ' + (doneChap + 1) + ' (' + chapterSize(doneChap + 1) + ' missions) is coming in a future update…';
     winScreen.classList.remove('hidden');
   } else {
     loadLevel(levelIdx);
@@ -565,7 +701,7 @@ function refreshCharCards() {
     box.innerHTML = charCardsHTML();
     box.querySelectorAll('.char-card').forEach(b => b.addEventListener('click', () => {
       selChar = parseInt(b.getAttribute('data-char'), 10) || 0;
-      sfx.click(); saveGame(); buildPlayer(); render(); refreshCharCards(); if (!$('storeScreen').classList.contains('hidden')) buildStore();
+      sfx.equip(); saveGame(); buildPlayer(); render(); refreshCharCards(); if (!$('storeScreen').classList.contains('hidden')) buildStore();
     }));
   });
 }
@@ -584,7 +720,7 @@ function buildStore() {
   const def = document.createElement('button');
   def.className = 'hat-card' + (equippedHat === 0 ? ' equipped' : '');
   def.innerHTML = pixelsSVG(selChar, 0, 3) + '<span class="hl">Default Hat</span><span class="hs">' + (equippedHat === 0 ? '✓ Equipped' : 'Tap to equip') + '</span>';
-  def.addEventListener('click', () => { equippedHat = 0; sfx.click(); saveGame(); buildPlayer(); render(); buildStore(); refreshCharCards(); });
+  def.addEventListener('click', () => { equippedHat = 0; sfx.equip(); saveGame(); buildPlayer(); render(); buildStore(); refreshCharCards(); });
   grid.appendChild(def);
   HATS.forEach((h, i) => {
     const n = i + 1, un = hatUnlocked(n);
@@ -593,7 +729,7 @@ function buildStore() {
     card.innerHTML = pixelsSVG(selChar, n, 3) +
       '<span class="hl">Level ' + n + ' — ' + h.name + '</span>' +
       '<span class="hs">' + (equippedHat === n ? '✓ Equipped' : un ? 'Tap to equip' : '🔒 ' + hatHint(n)) + '</span>';
-    if (un) card.addEventListener('click', () => { equippedHat = n; sfx.click(); saveGame(); buildPlayer(); render(); buildStore(); refreshCharCards(); });
+    if (un) card.addEventListener('click', () => { equippedHat = n; sfx.equip(); saveGame(); buildPlayer(); render(); buildStore(); refreshCharCards(); });
     grid.appendChild(card);
   });
 }
@@ -605,49 +741,117 @@ function closeStore() {
   else if (!playing) { menu.classList.remove('hidden'); refreshMenu(); }
 }
 
-/* ---------- level map ---------- */
-let mapReturn = 'menu';
-function nodePos(i) {
-  const perRow = 5, row = Math.floor(i / perRow);
-  let col = i % perRow; if (row % 2 === 1) col = perRow - 1 - col;
-  /* rows: Ch.1 = rows 0–1 (Missions 1–10), Ch.2 = rows 2–3 (11–20) */
-  const rowY = [15, 36, 64, 85];
-  return { x: 10 + col * 20, y: rowY[Math.min(row, rowY.length - 1)] };
+/* ---------- level map (v1.9.0: SLIDES chapter to chapter) ---------- */
+/* One chapter page at a time inside a clipped viewport; the track
+   slides sideways between chapters (prev/next arrows, touch swipe,
+   mouse drag, page dots). Opens on the chapter of the player's
+   current/unlocked mission. Locked missions show as locked nodes. */
+let mapReturn = 'menu', mapPage = 0;
+function nodePosInChapter(idxInChap, chapCount) {
+  const perRow = 5, row = Math.floor(idxInChap / perRow);
+  let col = idxInChap % perRow; if (row % 2 === 1) col = perRow - 1 - col;
+  const rows = Math.ceil(chapCount / perRow);
+  const y = rows <= 2 ? [28, 72][row] : [16, 50, 84][Math.min(row, 2)];
+  return { x: 10 + col * 20, y };
+}
+function setMapPage(page) {
+  const pages = chaptersWithLevels();
+  mapPage = Math.max(0, Math.min(pages - 1, page));
+  const track = $('mapTrack');
+  if (track) track.style.transform = 'translateX(' + (-mapPage * 100) + '%)';
+  const title = $('mapChapterTitle');
+  if (title) {
+    const r = chapterRange(mapPage + 1);
+    title.textContent = 'CHAPTER ' + (mapPage + 1) + ' · Missions ' + r.start + '–' + r.end;
+  }
+  const prev = $('mapPrevBtn'), next = $('mapNextBtn');
+  if (prev) prev.disabled = mapPage <= 0;
+  if (next) next.disabled = mapPage >= pages - 1;
+  const dots = $('mapDots');
+  if (dots) Array.prototype.forEach.call(dots.children, (dot, i) => {
+    dot.className = 'map-dot' + (i === mapPage ? ' active' : '');
+  });
 }
 function buildMap() {
-  const nodes = $('mapNodes'); nodes.innerHTML = '';
-  /* chapter headings: Chapter 1 = Missions 1–10 (rows 1–2), Chapter 2 = 11+ */
-  [[1, 'CHAPTER 1'], [50, 'CHAPTER 2']].forEach(([top, txt]) => {
+  const track = $('mapTrack'); track.innerHTML = '';
+  const pages = chaptersWithLevels();
+  for (let chap = 1; chap <= pages; chap++) {
+    const r = chapterRange(chap);
+    const page = document.createElement('div');
+    page.className = 'map-page';
+    page.setAttribute('data-chapter', chap);
     const hd = document.createElement('div');
-    hd.className = 'map-chapter'; hd.textContent = txt; hd.style.top = top + '%';
-    nodes.appendChild(hd);
-  });
-  const pts = [];
-  LEVELS.forEach((lv, i) => {
-    const pos = nodePos(i); pts.push(pos.x + ',' + pos.y);
-    const b = document.createElement('button');
-    if (i > unlocked) b.className = 'map-node locked';
-    else if (i === levelIdx && (playing || paused)) b.className = 'map-node current';
-    else if (i < levelIdx || completedGame) b.className = 'map-node done';
-    else b.className = 'map-node';
-    b.innerHTML = (i > unlocked ? '🔒' : (i + 1)) + '<span class="nm">' + lv.name + '</span>';
-    b.title = 'Level ' + (i + 1) + ' — ' + lv.name;
-    if (i <= unlocked) b.addEventListener('click', () => { sfx.click(); startAtLevel(i); });
-    nodes.appendChild(b);
-    b.style.left = pos.x + '%'; b.style.top = pos.y + '%';
-  });
-  $('mapLine').setAttribute('points', pts.join(' '));
+    hd.className = 'map-chapter'; hd.textContent = 'CHAPTER ' + chap;
+    page.appendChild(hd);
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('class', 'map-svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    const line = document.createElementNS(SVGNS, 'polyline');
+    line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#7a1f1f');
+    line.setAttribute('stroke-width', '1.6'); line.setAttribute('stroke-dasharray', '4 3');
+    line.setAttribute('opacity', '0.65');
+    svg.appendChild(line); page.appendChild(svg);
+    const pts = [];
+    const last = Math.min(r.end, LEVELS.length);
+    for (let mission = r.start; mission <= last; mission++) {
+      const i = mission - 1, lv = LEVELS[i];
+      const pos = nodePosInChapter(mission - r.start, last - r.start + 1);
+      pts.push(pos.x + ',' + pos.y);
+      const b = document.createElement('button');
+      if (i > unlocked) b.className = 'map-node locked';
+      else if (i === levelIdx && (playing || paused)) b.className = 'map-node current';
+      else if (i < levelIdx || completedGame) b.className = 'map-node done';
+      else b.className = 'map-node';
+      b.innerHTML = (i > unlocked ? '🔒' : (i + 1)) + '<span class="nm">' + lv.name + '</span>';
+      b.title = 'Level ' + (i + 1) + ' — ' + lv.name;
+      if (i <= unlocked) b.addEventListener('click', () => { sfx.click(); startAtLevel(i); });
+      b.style.left = pos.x + '%'; b.style.top = pos.y + '%';
+      page.appendChild(b);
+    }
+    line.setAttribute('points', pts.join(' '));
+    track.appendChild(page);
+  }
+  const dots = $('mapDots'); dots.innerHTML = '';
+  for (let chap = 1; chap <= pages; chap++) {
+    const dot = document.createElement('button');
+    dot.className = 'map-dot'; dot.title = 'Chapter ' + chap;
+    dot.setAttribute('aria-label', 'Go to Chapter ' + chap);
+    dot.addEventListener('click', () => { sfx.click(); setMapPage(chap - 1); });
+    dots.appendChild(dot);
+  }
   $('mapNote').textContent = completedGame
-    ? 'You finished the game! Replay any mission.'
-    : 'Unlocked: ' + (unlocked + 1) + ' of ' + LEVELS.length + ' missions • Deaths: ' + deaths;
+    ? 'You finished the game! Replay any mission. Swipe or use the arrows to slide between chapters.'
+    : 'Unlocked: ' + (unlocked + 1) + ' of ' + LEVELS.length + ' missions • Deaths: ' + deaths + ' • Swipe or use the arrows to slide between chapters.';
+  setMapPage(mapPage);
 }
-function openMap(from) { mapReturn = from; buildMap(); hideAllOverlays(); mapScreen.classList.remove('hidden'); }
+function openMap(from) {
+  mapReturn = from;
+  const focusMission = Math.min(Math.max(playing || paused ? levelIdx : unlocked, 0), LEVELS.length - 1) + 1;
+  mapPage = chapterOfMission(focusMission) - 1;
+  buildMap(); hideAllOverlays(); mapScreen.classList.remove('hidden');
+}
 function closeMap() {
   mapScreen.classList.add('hidden');
   if (mapReturn === 'pause' && playing) { pauseScreen.classList.remove('hidden'); }
   else if (mapReturn === 'win') { winScreen.classList.remove('hidden'); }
   else if (!playing) { menu.classList.remove('hidden'); refreshMenu(); }
 }
+/* slide controls: arrows + swipe/drag on the viewport */
+$('mapPrevBtn').addEventListener('click', () => { sfx.click(); setMapPage(mapPage - 1); });
+$('mapNextBtn').addEventListener('click', () => { sfx.click(); setMapPage(mapPage + 1); });
+(function mapSwipe() {
+  const vp = $('mapViewport');
+  let startX = null;
+  vp.addEventListener('pointerdown', e => { startX = e.clientX; });
+  vp.addEventListener('pointerup', e => {
+    if (startX === null) return;
+    const dx = e.clientX - startX; startX = null;
+    if (dx <= -40) setMapPage(mapPage + 1);
+    else if (dx >= 40) setMapPage(mapPage - 1);
+  });
+  vp.addEventListener('pointercancel', () => { startX = null; });
+})();
 
 /* ---------- physics / update (mechanics unchanged) ---------- */
 function rectsOverlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
@@ -680,6 +884,7 @@ function update() {
   L.movers.forEach(m => {
     if (player.onGround && Math.abs(player.x + player.w / 2 - (m.x + m.w / 2)) < m.w / 2 + 10 && Math.abs((player.y + player.h) - m.y) < 8) { player.x += m.dx; player.y += m.dy; }
   });
+  const wasAir = !player.onGround, fallSpeed = player.vy;
   player.onGround = false;
   player.y += player.vy;
   solids().forEach(s => {
@@ -688,13 +893,14 @@ function update() {
       else if (player.vy < 0) { player.y = s.y + s.h; player.vy = 0; }
     }
   });
+  if (player.onGround && wasAir && fallSpeed > 7) sfx.land();
   if (player.onGround) player.coyote = 6; else if (player.coyote > 0) player.coyote--;
   L.crumbles.forEach(c => {
     if (c.gone) return;
     const standing = player.onGround && player.y + player.h === c.y && player.x + player.w > c.x && player.x < c.x + c.w;
     if (standing && c.timer < 0) c.timer = 22;
     if (c.timer > 0) c.timer--;
-    if (c.timer === 0) { c.gone = true; sfx.trap(); }
+    if (c.timer === 0) { c.gone = true; sfx.crumble(); }
   });
   /* spike blocks (v1.7.0): stand ~0.35 s → WARNING ~0.3 s (tips peek,
      block shakes; leaving cancels — fair) → POPPED ~0.85 s (deadly) →
@@ -704,7 +910,7 @@ function update() {
     const standing = player.onGround && player.y + player.h === t.y && player.x + player.w > t.x && player.x < t.x + t.w;
     if (t.state === 'idle') {
       t.frac = Math.max(0, t.frac - 0.125);
-      if (standing) { t.stand++; if (t.stand >= 21) { t.state = 'warn'; t.timer = 18; } }
+      if (standing) { t.stand++; if (t.stand >= 21) { t.state = 'warn'; t.timer = 18; sfx.warn(); } }
       else t.stand = 0;
     } else if (t.state === 'warn') {
       t.frac = Math.min(0.15, t.frac + 0.05);
@@ -734,10 +940,10 @@ function update() {
       if (f.y >= 490 - 44) { f.y = 490 - 44; f.landed = true; }
     }
   });
-  if (L.keyPos && !L.keyPos.taken && rectsOverlap(player, { x: L.keyPos.x, y: L.keyPos.y, w: 30, h: 30 })) { L.keyPos.taken = true; hasKey = true; sfx.key(); }
+  if (L.keyPos && !L.keyPos.taken && rectsOverlap(player, { x: L.keyPos.x, y: L.keyPos.y, w: 30, h: 30 })) { L.keyPos.taken = true; hasKey = true; sfx.key(); sfx.unlock(); }
   const doorRect = { x: doorX, y: L.doorY, w: 56, h: 66 };
   if (doorShiftsLeft > 0 && Math.abs(player.x - doorX) < 110 && player.onGround) {
-    doorX = L.doorShiftTo; doorShiftsLeft--; sfx.trap();
+    doorX = L.doorShiftTo; doorShiftsLeft--; sfx.shift();
     burst(doorX + 28, L.doorY + 30, '#7a1f1f', 12);
   }
   if (rectsOverlap(player, doorRect) && hasKey) winLevel();
@@ -844,7 +1050,7 @@ $('pauseRestartBtn').addEventListener('click', () => { sfx.click(); setPaused(fa
 $('pauseMenuBtn').addEventListener('click', () => { sfx.click(); playing = false; paused = false; hideAllOverlays(); menu.classList.remove('hidden'); refreshMenu(); saveGame(); });
 $('pauseBtn').addEventListener('click', () => { if (playing) setPaused(!paused); });
 $('restartBtn').addEventListener('click', () => { if (playing && !paused) loadLevel(levelIdx); });
-$('soundBtn').addEventListener('click', e => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊' : '🔇'; saveGame(); });
+$('soundBtn').addEventListener('click', e => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊' : '🔇'; saveGame(); if (soundOn) sfx.click(); });
 $('fsBtn').addEventListener('click', () => {
   /* Fullscreen the WHOLE page (v1.6.0 fix): #stage alone left the HUD
      buttons and touch controls outside, so they vanished in fullscreen. */

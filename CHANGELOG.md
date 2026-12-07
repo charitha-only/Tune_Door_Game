@@ -10,6 +10,66 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.9.0 — 2026-12-07
+**Chapter 2 completed (Missions 17–21), sliding chapter map, growing
+chapters, landscape black-bar layout, richer sound**
+
+- 📚 **Chapters now GROW by 1 mission each** (user rule): Chapter 1 =
+  10 missions (1–10), **Chapter 2 = 11 missions (11–21)**,
+  Chapter 3 will be 12 (22–33), Chapter 4 = 13 (34–46), and so on
+  (chapter N has 9+N missions). This replaces the old
+  "10 missions per chapter" rule everywhere — HUD label, theme
+  selection, map grouping and the win screen all use the new ranges.
+- 🚪 **Five new missions complete Chapter 2** (all cave theme, same
+  spike blocks/mechanics, harder combinations each time):
+  - **17 "The Long Floor"** — five trap chains, 15 px plates, key on
+    a platform over the middle Stone trap, falling block late.
+  - **18 "Safe Is a Lie"** — SAFE hole-less look-alikes are the only
+    rest spots (read the holes), key above the safe block, hidden
+    spikes before the door.
+  - **19 "Bridge of Teeth"** — moving-platform ride over a trap sea
+    to a high key platform, crumbling rest steps, two falling blocks.
+  - **20 "The Door Is Guarded"** — the door runs away over trap
+    floors; key over a trap, hidden spikes guard its new spot.
+  - **21 "Crown of Spikes"** — Chapter 2 exam: five traps, 15 px
+    plates, one safe look-alike, key over the Stone trap, a mover
+    over the final trap floor, hidden spikes before the door.
+  - Every jump physics-checked (rise ≤120, gap ≤130) and
+    spawn→key→door graph-verified. Winning Mission 21 shows
+    "Chapter 2 complete! Chapter 3 (12 missions) is coming…".
+- 🗺️ **Level map SLIDES chapter-to-chapter** (user request): one
+  chapter page at a time with a slide transition — prev/next arrow
+  buttons, touch swipe (and mouse drag), page indicator dots, and a
+  "CHAPTER 2 · Missions 11–21" title. The map opens on the chapter
+  of your current/unlocked mission; locked missions still show as
+  locked nodes on their chapter page.
+- 📱 **Mobile landscape fixed properly** (user spec; buttons were
+  still going missing on a real phone): rotating to landscape now
+  gives a full-viewport grid — compact HUD row on **top** (options
+  always visible), the game raised into the flexible middle (16:9,
+  never overflowing), and the touch buttons in a solid **black bar
+  at the bottom** (52 px targets, safe-area padding). Same layout in
+  fullscreen. The touch controls also moved out of the stage element
+  (being inside it let them be clipped/pushed off-screen). Portrait
+  layout unchanged.
+- 🔊 **Sound improved**: richer layered WebAudio effects (oscillators
+  + filtered noise through a master gain + compressor + a quiet echo
+  room — nothing clips or sounds harsh): distinct jump, **land**,
+  death, key pickup + door **unlock**, level win vs final **win
+  fanfare**, trap **warning ticks**, trap pop, crumble, door-shift
+  whoosh, UI click and character/hat **equip** sounds. Still no
+  music track and no audio files; the mute toggle still works and
+  persists.
+- 🎩 **Hat unlock mapping with 21 missions:** Hats 1–10 unchanged.
+  **Hat 11 (Dragon Crown)** now unlocks when **all 21 missions** are
+  completed; **Hat 12** still needs a full completion under 30
+  deaths. **Old saves are safe:** a 16-mission completion re-opens
+  in-progress at Mission 17 keeping deaths/character/best finish —
+  an unlocked hat is never revoked.
+- Version `1.9.0`: `GAME_VERSION`, VERSION file, badges, asset
+  queries (`game.js?v=1.9.0`, `style.css?v=1.9.0`); the Worker still
+  serves everything `no-cache`.
+
 ## v1.8.0 — 2026-12-07
 **Chapter 2 continues — Missions 14–16 (harder trap chains)**
 

@@ -1,17 +1,19 @@
 # Tune Door Game — Chapter Roadmap (user direction, 2026-12-06)
 
 ## Structure (user rule)
-- The game is organized in **chapters of 10 levels each**.
-- **Chapter 1 = Levels 1–10** (complete, shipped).
-- **Chapter 2 = Levels 11–20** — Mission 11 opens Chapter 2 (v1.7.0 ships Missions 11–13 first).
-- The user plans **~25 chapters** ahead (~250 levels total eventually).
+- The game is organized in **chapters with increasing sizes** (user rule, 2026-12-07): Chapter 1 = 10 levels, Chapter 2 = 11, Chapter 3 = 12, Chapter 4 = 13, +1 level per chapter (chapter N has 9+N levels).
+- **Chapter 1 = Missions 1–10** (complete, shipped).
+- **Chapter 2 = Missions 11–21** (11 levels) — Mission 11 opens Chapter 2 (v1.7.0 shipped 11–13, v1.8.0 shipped 14–16).
+- **Chapter 3 = Missions 22–33** (12), **Chapter 4 = Missions 34–46** (13), and so on.
+- **Level map slides chapter-to-chapter** (user, 2026-12-07): one chapter page at a time, swipe/arrows to slide between chapters.
+- The user plans **~25 chapters** ahead (with growing chapter sizes that is ~475 levels eventually).
 - **Difficulty rule:** every chapter is harder than the one before; every level inside a chapter is more advanced than the previous level.
 - **Traps rule ("ugul"):** traps must keep increasing in number, variety and cleverness as chapters progress — later chapters combine earlier traps in harder ways.
 
 ## Chapter plan (each chapter introduces ONE new trap/mechanic, then mixes it with everything before)
 1. **Basics** (done) — doors, fake doors, static spikes, moving platforms, fake floors.
-2. **Spike Blocks** — trap floors with pop-up spikes (Dirt/Metal/Wood/Stone, V1 designs). 11 Watch Your Step · 12 Iron Floor · 13 The Spiked Crown · 14–20: longer chains, mixed safe/trap floors, trap floors under doors and keys. Background: UNDERGROUND CAVE theme (user asked for Chapter 2's background to change, 2026-12-06; approved the cave mock: indigo/plum gradient, stalactites, cave pillars, glowing purple crystals, dark platforms with orange top edge). Chapter 1 keeps the yellow/orange sky. Working principle: each new chapter gets its own background theme.
-3. **Crumbling Blocks** — blocks that crack and fall shortly after you stand on them; no standing still anywhere.
+2. **Spike Blocks** (complete, Missions 11–21) — trap floors with pop-up spikes (Dirt/Metal/Wood/Stone, V1 designs). 11 Watch Your Step · 12 Iron Floor · 13 The Spiked Crown · 14 No Rest · 15 Crown Bridge · 16 Iron Crown · 17 The Long Floor · 18 Safe Is a Lie · 19 Bridge of Teeth · 20 The Door Is Guarded · 21 Crown of Spikes (chapter exam). Background: UNDERGROUND CAVE theme (user asked for Chapter 2's background to change, 2026-12-06; approved the cave mock: indigo/plum gradient, stalactites, cave pillars, glowing purple crystals, dark platforms with orange top edge). Chapter 1 keeps the yellow/orange sky. Working principle: each new chapter gets its own background theme.
+3. **Crumbling Blocks** (Missions 22–33, 12 missions, next) — blocks that crack and fall shortly after you stand on them; no standing still anywhere. Needs its own background theme.
 4. **Fake Blocks & Fake Keys** — solid-looking blocks you fall through; keys that vanish/laugh when grabbed; the real key hidden behind troll clues.
 5. **Spike Chase** — a wall of spikes that moves toward you; speed + trap floors combined.
 6. **Switches & Timed Doors** — levers that open doors for a few seconds only; wrong lever = trap.
@@ -41,4 +43,4 @@
 - Fairness: every new trap shows a warning or a clue before it can kill the first time (peek/shake/crack/glow), trolling comes from combinations and timing, not from invisible instant death.
 
 ## Status
-- Chapter 2 Missions 11–13 shipped in v1.7.0 (spike blocks); Missions 14–16 shipped in v1.8.0 (14 No Rest · 15 Crown Bridge · 16 Iron Crown — longer chains, narrower plates, trap+mover+falling combos). Missions 17–20 and later chapters are future updates.
+- Chapter 2 COMPLETE in v1.9.0 (Missions 11–21): 11–13 in v1.7.0, 14–16 in v1.8.0, 17–21 in v1.9.0 (17 The Long Floor · 18 Safe Is a Lie · 19 Bridge of Teeth · 20 The Door Is Guarded · 21 Crown of Spikes). v1.9.0 also: sliding chapter map, growing chapter sizes, landscape black-bar layout, richer sound. Next: Chapter 3 (Missions 22–33, crumbling blocks + new background theme).
