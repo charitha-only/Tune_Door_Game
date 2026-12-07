@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VERSION = '1.7.0';
+const GAME_VERSION = '1.8.0';
 /* ============================================================
    TUNE DOOR GAME — an original troll platformer
    Reach the door. The level will lie to you: hidden spikes,
@@ -15,6 +15,9 @@ const GAME_VERSION = '1.7.0';
    blocks (Dirt / Metal / Wood / Stone, the user's V1 designs) that
    pop spikes out of their top holes if you stand on them too long.
    The game is organized in chapters of 10 missions each.
+   v1.8.0: Chapter 2 Missions 14–16 — longer trap chains, narrower
+   safe plates, trap + mover + falling-block combinations. Same
+   mechanics, harder timing (chapters/levels keep escalating).
    ============================================================ */
 const $ = id => document.getElementById(id);
 const levelLabel = $('levelLabel'), deathLabel = $('deathLabel');
@@ -111,7 +114,7 @@ const LEVELS = [
     hs: [{ x: 90, y: 490, w: 50, tx: 70 }, { x: 760, y: 490, w: 50, tx: 720 }],
     cr: [], mv: [{ x: 60, y: 300, w: 100, h: 18, axis: 'y', range: 90, speed: 2 }],
     fs: [{ x: 250, y: 40, tx: 210 }, { x: 830, y: 40, tx: 800 }] },
-  /* ---------- CHAPTER 2 (Missions 11–20; 11–13 built in v1.7.0) ----------
+  /* ---------- CHAPTER 2 (Missions 11–20; 11–13 in v1.7.0, 14–16 in v1.8.0) ----------
      New trap: spike blocks (`tr`) — floor blocks with holes on top.
      Stand on one ~0.35 s and it warns (spike tips peek), then the
      spikes POP out for ~0.85 s. Keep moving. `p` entries may carry a
@@ -135,7 +138,39 @@ const LEVELS = [
     s: [], hs: [{ x: 800, y: 490, w: 50, tx: 765 }], cr: [],
     mv: [{ x: 665, y: 395, w: 110, h: 18, axis: 'x', range: 100, speed: 1.8 }],
     fs: [],
-    tr: [{ x: 180, y: 490, w: 120, mat: 'wood' }, { x: 420, y: 490, w: 120, mat: 'stone' }, { x: 660, y: 490, w: 120, mat: 'wood' }] }
+    tr: [{ x: 180, y: 490, w: 120, mat: 'wood' }, { x: 420, y: 490, w: 120, mat: 'stone' }, { x: 660, y: 490, w: 120, mat: 'wood' }] },
+  /* Mission 14: long Dirt+Metal trap chains, only 20 px safe plates
+     between them, the key sitting over a trap floor — grab it on the
+     move — and the door approach crosses one last trap. No resting. */
+  { name: 'No Rest',
+    spawn: [40, 440], door: [880, 424], key: [515, 450],
+    p: [[0, 490, 150, 50], [280, 490, 20, 50], [440, 490, 20, 50], [600, 490, 20, 50], [760, 490, 200, 50]],
+    s: [], hs: [], cr: [], mv: [], fs: [],
+    tr: [{ x: 150, y: 490, w: 130, mat: 'dirt' }, { x: 300, y: 490, w: 140, mat: 'metal' },
+         { x: 460, y: 490, w: 140, mat: 'dirt' }, { x: 620, y: 490, w: 140, mat: 'metal' }] },
+  /* Mission 15: trap floors + a SAFE hole-less look-alike, the key on a
+     platform you reach by jumping off the safe block, a moving platform
+     over a long Metal trap floor, and a falling block on the way out. */
+  { name: 'Crown Bridge',
+    spawn: [50, 440], door: [880, 424], key: [490, 338],
+    p: [[0, 490, 170, 50], [300, 490, 90, 50, 'wood'], [700, 490, 260, 50], [455, 375, 100, 20]],
+    s: [], hs: [], cr: [],
+    mv: [{ x: 545, y: 395, w: 110, h: 18, axis: 'x', range: 85, speed: 1.8 }],
+    fs: [{ x: 800, y: 60, tx: 755 }],
+    tr: [{ x: 170, y: 490, w: 130, mat: 'wood' }, { x: 390, y: 490, w: 130, mat: 'stone' },
+         { x: 520, y: 490, w: 180, mat: 'metal' }] },
+  /* Mission 16: the hardest yet — Wood/Stone/Metal chains with only
+     15 px plates, the last two traps back-to-back with no plate at
+     all, the key over the Metal trap, and a hidden-spikes ambush in
+     front of the door. Warnings still work: keep moving, jump the end. */
+  { name: 'Iron Crown',
+    spawn: [40, 440], door: [890, 424], key: [475, 338],
+    p: [[0, 490, 135, 50], [260, 490, 15, 50], [410, 490, 15, 50], [560, 490, 15, 50],
+        [830, 490, 130, 50], [440, 375, 100, 20]],
+    s: [], hs: [{ x: 845, y: 490, w: 45, tx: 810 }], cr: [], mv: [], fs: [],
+    tr: [{ x: 135, y: 490, w: 125, mat: 'wood' }, { x: 275, y: 490, w: 135, mat: 'stone' },
+         { x: 425, y: 490, w: 135, mat: 'metal' }, { x: 575, y: 490, w: 125, mat: 'wood' },
+         { x: 700, y: 490, w: 130, mat: 'stone' }] }
 ];
 
 /* ---------- characters & hats (v1.5.0) ----------
@@ -215,9 +250,10 @@ function loadSave() {
       /* Anyone who ever finished the game (any version) keeps Hat 11/12 —
          hats are never revoked. */
       beatGameOnce = !!s.beatGameOnce || !!s.completedGame;
-      /* v1.7.0 migration: the game grew from 10 to 13 missions. A save that
-         had "completed" the old 10-mission game re-opens as in-progress at
-         the first Chapter 2 mission, keeping deaths, hats and best finish. */
+      /* Growth migration (v1.7.0: 10→13 missions, v1.8.0: 13→16): a save
+         that had "completed" a shorter version of the game re-opens as
+         in-progress at the first new mission, keeping deaths, characters,
+         hats (never revoked) and best finish. */
       if (completedGame && unlocked < LEVELS.length - 1) {
         completedGame = false;
         levelIdx = Math.max(levelIdx, unlocked + 1);
@@ -574,12 +610,14 @@ let mapReturn = 'menu';
 function nodePos(i) {
   const perRow = 5, row = Math.floor(i / perRow);
   let col = i % perRow; if (row % 2 === 1) col = perRow - 1 - col;
-  return { x: 10 + col * 20, y: row === 0 ? 22 : row === 1 ? 47 : 72 };
+  /* rows: Ch.1 = rows 0–1 (Missions 1–10), Ch.2 = rows 2–3 (11–20) */
+  const rowY = [15, 36, 64, 85];
+  return { x: 10 + col * 20, y: rowY[Math.min(row, rowY.length - 1)] };
 }
 function buildMap() {
   const nodes = $('mapNodes'); nodes.innerHTML = '';
   /* chapter headings: Chapter 1 = Missions 1–10 (rows 1–2), Chapter 2 = 11+ */
-  [[1, 'CHAPTER 1'], [58, 'CHAPTER 2']].forEach(([top, txt]) => {
+  [[1, 'CHAPTER 1'], [50, 'CHAPTER 2']].forEach(([top, txt]) => {
     const hd = document.createElement('div');
     hd.className = 'map-chapter'; hd.textContent = txt; hd.style.top = top + '%';
     nodes.appendChild(hd);

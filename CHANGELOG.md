@@ -10,6 +10,44 @@ Versioning: MAJOR = big rework, MINOR = new levels/features/fixes, PATCH = tiny 
 
 ---
 
+## v1.8.0 — 2026-12-07
+**Chapter 2 continues — Missions 14–16 (harder trap chains)**
+
+- 🚪 **Mission 14 "No Rest"** — long Dirt + Metal spike-block chains
+  (130–140 px each) with only 20 px safe plates between them. The key
+  sits over a trap floor, so you grab it on the move, and the door
+  approach crosses one last Metal trap.
+- 🚪 **Mission 15 "Crown Bridge"** — Wood and Stone trap floors with a
+  SAFE hole-less look-alike block between them (no holes = safe, as
+  before), the key on a platform reached by jumping off the safe
+  block, a moving platform over a long Metal trap floor, and a
+  falling spike-block on the home stretch.
+- 🚪 **Mission 16 "Iron Crown"** — the hardest mission yet: Wood /
+  Stone / Metal chains with only 15 px safe plates, the final two
+  traps back-to-back with no plate at all, the key on a platform over
+  the Metal trap, and a hidden-spikes ambush in front of the door.
+  Still fair — trap warnings/peeks work exactly as in v1.7.0 and
+  every jump was checked against the game's physics.
+- 🕳️ All three missions use the Chapter 2 underground-cave background;
+  Chapter 1 is unchanged. No new mechanics — the same spike blocks,
+  moving platforms, falling blocks and safe look-alikes, combined
+  with tighter timing (each chapter and level keeps getting harder).
+- 🧭 **Level map** now fits 16 missions: a fourth node row under the
+  CHAPTER 2 heading (map slightly taller). HUD reads e.g.
+  "Chapter 2 · Mission 14". The win screen still notes
+  "Chapter 2 continues in the next update…" (Missions 17–20 later).
+- 🎩 **Hat unlock mapping with 16 missions:** Hats 1–10 unchanged.
+  **Hat 11 (Dragon Crown)** now unlocks when **all 16 missions** are
+  completed; **Hat 12 (Legendary Halo Crown)** still needs a full
+  completion with under 30 total deaths.
+- 💾 **Old saves are safe:** a save that completed the 13-mission game
+  re-opens as in-progress at Mission 14, keeping deaths, character
+  and best finish — and **an unlocked hat is never revoked** (Hat
+  11/12 already earned stay earned).
+- Version `1.8.0`: `GAME_VERSION`, VERSION file, badges, asset queries
+  (`game.js?v=1.8.0`, `style.css?v=1.8.0`); the Worker still serves
+  everything `no-cache`.
+
 ## v1.7.0 — 2026-12-06
 **Chapter 2 opens — spike blocks, 3 new missions, cave background**
 

@@ -6,7 +6,7 @@ reach the door — but the floor crumbles, spikes hide, ceilings fall, and the d
 **Play:** https://games.malsanka.com
 
 ## Features
-- 13 hand-built troll levels in chapters of 10 (Chapter 1 = Missions 1–10, sunny hills; Chapter 2 = Missions 11–13, underground cave): hidden spikes, crumbling floors, falling spike-blocks, moving platforms, pop-up spike blocks, locked doors + keys, a door that runs away
+- 16 hand-built troll levels in chapters of 10 (Chapter 1 = Missions 1–10, sunny hills; Chapter 2 = Missions 11–16 so far, underground cave): hidden spikes, crumbling floors, falling spike-blocks, moving platforms, pop-up spike blocks, locked doors + keys, a door that runs away
 - Keyboard (← → / A D, ↑ / W / Space, R restart) and mobile touch controls
 - Death counter, level names, tiny WebAudio sound effects — no audio files needed
 - 2 selectable pixel characters + a Hats Store with 12 level hats that unlock as you finish missions (v1.5.0)
